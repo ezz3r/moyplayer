@@ -202,14 +202,26 @@ progress {
 .sidebar {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  margin: 8px 0 8px 8px;
-  padding: 0 6px 6px;
-  border-radius: 14px;
+  align-self: center;
+  max-height: 100%;
+  margin-left: 8px;
+  padding: 6px;
+  overflow-y: auto;
+  border-radius: 18px;
 }
 
-.toolbar,
-.sidebar-bar {
+/* The corner above the sidebar moves the window, like the toolbar beside it. */
+.app::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 96px;
+  height: var(--titlebar);
+  -webkit-app-region: drag;
+}
+
+.toolbar {
   min-height: var(--titlebar);
   -webkit-app-region: drag;
 }
@@ -223,16 +235,10 @@ dialog,
   -webkit-app-region: no-drag;
 }
 
-.sidebar-bar {
-  min-height: calc(var(--titlebar) - 9px);
-}
-
 nav {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 4px;
-  overflow-y: auto;
 }
 
 .rail-item {
@@ -246,6 +252,19 @@ nav {
   border-radius: 10px;
   color: var(--muted);
   font-size: 11px;
+}
+
+/* A separator sets the settings apart from the pages. */
+.sidebar > .rail-item {
+  position: relative;
+  margin-top: 9px;
+}
+
+.sidebar > .rail-item::before {
+  content: '';
+  position: absolute;
+  inset: -5px 8px auto;
+  border-top: 1px solid var(--line);
 }
 
 .rail-item:hover {
@@ -872,7 +891,7 @@ dialog.settings[open] {
 }
 
 .settings nav {
-  flex: none;
+  overflow-y: auto;
   padding: 18px 10px;
   border-right: 1px solid var(--line);
   background: rgb(0 0 0 / 0.2);

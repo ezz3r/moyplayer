@@ -8,7 +8,7 @@ interface Props {
   onSettings: () => void
 }
 
-/** Narrow icon rail with the pages of the app. */
+/** Short icon rail with the pages of the app, centred beside the content. */
 export function Sidebar({ page, onPage, onSettings }: Props) {
   const item = (icon: IconName, label: string, hint: string, run: () => void, active = false) => (
     <button
@@ -24,7 +24,6 @@ export function Sidebar({ page, onPage, onSettings }: Props) {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-bar" />
       <nav>
         {item('home', 'Home', 'Strg+1', () => onPage('home'), page === 'home')}
         {item('film', 'Clips', 'Strg+2', () => onPage('clips'), page === 'clips')}
