@@ -1298,29 +1298,47 @@ kbd {
 }
 
 .home-body {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 26vw, 340px);
+  align-items: start;
+  gap: 24px;
   max-width: 1480px;
   margin: 0 auto;
   padding: 8px 20px 28px;
 }
 
+.home-main,
+.home-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.home-main {
+  gap: 28px;
+}
+
+.home-side {
+  gap: 12px;
+}
+
 .home-body h2 {
-  margin-bottom: 12px;
   font-size: 15px;
 }
 
 .section-head {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
+  min-height: 28px;
+  margin-bottom: 12px;
 }
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -1330,7 +1348,7 @@ kbd {
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
-  padding: 14px 16px;
+  padding: 12px 14px;
   border-radius: 14px;
   background: var(--surface);
   text-align: left;
@@ -1341,8 +1359,11 @@ button.stat:hover {
 }
 
 .stat strong {
-  font-size: clamp(18px, 2vw, 26px);
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 18px;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .stat-label {
@@ -1356,7 +1377,7 @@ button.stat:hover {
 
 .shelf {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px 16px;
 }
 
@@ -1365,16 +1386,11 @@ button.stat:hover {
   display: none;
 }
 
-.home-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 12px;
-}
-
 .panel {
   display: flex;
   flex-direction: column;
-  padding: 16px;
+  gap: 12px;
+  padding: 14px;
   border-radius: 14px;
   background: var(--surface);
 }
@@ -1383,7 +1399,7 @@ button.stat:hover {
   display: flex;
   flex: 1;
   gap: 2px;
-  min-height: 190px;
+  min-height: 150px;
 }
 
 .chart-column {
@@ -1470,6 +1486,12 @@ button.stat:hover {
   white-space: nowrap;
 }
 
+/* The current week's date stays inside the panel. */
+.chart-column:last-child .chart-axis {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1486,12 +1508,28 @@ button.stat:hover {
 
 .top-games button {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
   width: 100%;
-  padding: 6px 8px;
+  padding: 6px;
   border-radius: 8px;
   text-align: left;
+}
+
+.game-cover {
+  grid-row: span 2;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--raised);
+}
+
+.game-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .top-games button:hover {
@@ -1510,7 +1548,7 @@ button.stat:hover {
 }
 
 .top-track {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
   height: 4px;
 }
 
@@ -1521,54 +1559,13 @@ button.stat:hover {
   background: var(--accent);
 }
 
-.game-tiles {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.game-tile {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--surface);
-  text-align: left;
-}
-
-.game-tile:hover {
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35);
-}
-
-.game-tile img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.game-tile-text {
-  position: absolute;
-  inset: auto 0 0;
-  display: flex;
-  flex-direction: column;
-  padding: 28px 12px 10px;
-  background: linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0.85) 45%);
-}
-
-.game-tile-text strong {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.game-tile-text span {
-  font-size: 11px;
-}
-
+/* Narrow windows: two cards per row, single rows drop the third. */
 @media (max-width: 1100px) {
-  .home-columns {
-    grid-template-columns: minmax(0, 1fr);
+  .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shelf.single > :nth-child(n + 3) {
+    display: none;
   }
 }

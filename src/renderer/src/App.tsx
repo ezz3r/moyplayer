@@ -28,7 +28,7 @@ import { useToast } from './lib/useToast'
 import { filterClips, select, SORTS, titleOf, type Sort } from './lib/view'
 
 export function App() {
-  const { library, metaOf, updateMeta } = useLibrary()
+  const { library, metaOf, updateMeta, markSeen } = useLibrary()
   const [page, setPage] = useState<Page>(() => readPref('startPage') as Page)
   const [game, setGame] = useState('')
   const [favorites, setFavorites] = useState(false)
@@ -87,6 +87,11 @@ export function App() {
     const id = neighbour(step)
     return id && index >= 0 ? () => setPlaying({ ...playing!, id, playlist, autostart }) : undefined
   }
+
+  const shownId = current?.id
+  useEffect(() => {
+    if (shownId && !metaOf(shownId).seen) updateMeta(shownId, { seen: true })
+  }, [shownId, metaOf, updateMeta])
 
   // Changing a filter ends the selection, so it never refers to clips that left the screen.
   const filter = (next: { game?: string; favorites?: boolean }): void => {
@@ -197,6 +202,7 @@ export function App() {
       menu: (id, playlist, event) =>
         setMenu({ ids: [id], playlist, x: event.clientX, y: event.clientY }),
       drag: (id) => window.api.startDrag([id]),
+      markSeen,
       show: (next) => {
         setGame(next.game ?? '')
         setFavorites(next.favorites ?? false)
@@ -205,7 +211,7 @@ export function App() {
         setPage('clips')
       }
     }),
-    [toggleFavorite]
+    [toggleFavorite, markSeen]
   )
 
   const startShuffle = (): void => {

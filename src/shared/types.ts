@@ -29,6 +29,8 @@ export interface ClipMeta {
   tags?: string[]
   /** Playback position in seconds to resume at, 0 for none. */
   position?: number
+  /** Opened in the player at least once, or marked as seen. */
+  seen?: boolean
 }
 
 export interface Library {
@@ -53,6 +55,7 @@ export interface Api {
   addFolder(): Promise<void>
   removeFolder(folder: string): Promise<void>
   updateMeta(id: string, patch: ClipMeta): Promise<void>
+  markSeen(ids: string[]): Promise<void>
   /** Rewraps a file the player cannot read into MP4 and returns its URL, null on failure. */
   remux(id: string): Promise<string | null>
   openExternal(id: string): Promise<void>

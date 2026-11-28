@@ -42,3 +42,9 @@ test('shuffles into a new order without losing or repeating anything', () => {
   expect(ids).toEqual(['a', 'b', 'c', 'd'])
   expect(shuffle([])).toEqual([])
 })
+
+test('stores the seen mark', () => {
+  expect(mergeMeta({}, { seen: true })).toEqual({ seen: true })
+  expect(mergeMeta({ seen: true }, { position: 5 })).toEqual({ seen: true, position: 5 })
+  expect(mergeMeta({ seen: true }, { seen: 'no' })).toEqual({ seen: true })
+})

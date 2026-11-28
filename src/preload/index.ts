@@ -14,6 +14,7 @@ const api: Api = {
   addFolder: () => ipcRenderer.invoke('folders:add'),
   removeFolder: (folder) => ipcRenderer.invoke('folders:remove', folder),
   updateMeta: (id, patch) => ipcRenderer.invoke('meta:update', id, patch),
+  markSeen: (ids) => ipcRenderer.invoke('meta:mark-seen', ids),
   remux: (id) => ipcRenderer.invoke('media:remux', id),
   openExternal: (id) => ipcRenderer.invoke('clip:open', id),
   trash: (ids) => ipcRenderer.invoke('clips:trash', ids),

@@ -108,6 +108,14 @@ export function startLibrary(getWindow: () => BrowserWindow | undefined): void {
     meta.data.clips[clip.id] = mergeMeta(meta.data.clips[clip.id] ?? {}, patch)
     meta.save()
   })
+  // Many clips at once, written to disk a single time.
+  ipcMain.handle('meta:mark-seen', (_event, ids: unknown) => {
+    if (!Array.isArray(ids)) return
+    for (const clip of ids.map(find)) {
+      if (clip) meta.data.clips[clip.id] = { ...meta.data.clips[clip.id], seen: true }
+    }
+    meta.save()
+  })
   ipcMain.handle('media:remux', async (_event, id: unknown) => {
     const clip = find(id)
     if (!clip) return null

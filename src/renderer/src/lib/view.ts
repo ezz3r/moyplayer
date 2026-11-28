@@ -26,6 +26,9 @@ export interface Filter {
 
 export const titleOf = (clip: Clip, meta: ClipMeta): string => meta.title || defaultTitle(clip)
 
+/** Never opened. A stored position counts as opened, for clips watched by earlier versions. */
+export const isUnseen = (meta: ClipMeta): boolean => !meta.seen && !meta.position
+
 /** The clips that pass the filters and contain every search word, in the chosen order. */
 export function filterClips(clips: Clip[], filter: Filter): Clip[] {
   const { game, favorites, query, sort, metaOf, media } = filter

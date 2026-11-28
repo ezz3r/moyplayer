@@ -24,10 +24,19 @@ export function useLibrary() {
     window.api.updateMeta(id, patch)
   }, [])
 
+  const markSeen = useCallback((ids: string[]) => {
+    setEdits((old) => {
+      const next = { ...old }
+      for (const id of ids) next[id] = { ...next[id], seen: true }
+      return next
+    })
+    window.api.markSeen(ids)
+  }, [])
+
   const metaOf = useCallback(
     (id: string): ClipMeta => ({ ...library?.meta[id], ...edits[id] }),
     [library?.meta, edits]
   )
 
-  return { library, metaOf, updateMeta }
+  return { library, metaOf, updateMeta, markSeen }
 }

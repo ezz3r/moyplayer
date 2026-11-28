@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { formatDay, formatDuration, formatSize } from '../src/renderer/src/lib/format'
-import { buildRows, filterClips, select, type Sort } from '../src/renderer/src/lib/view'
+import { buildRows, filterClips, select, type Sort, isUnseen } from '../src/renderer/src/lib/view'
 import { defaultTitle, gameName, listGames } from '../src/renderer/src/lib/games'
 import { cleanTags } from '../src/shared/tags'
 import type { Clip, ClipMeta } from '../src/shared/types'
@@ -89,4 +89,11 @@ test('formats values', () => {
   expect(formatSize(1536 * 1024 ** 2)).toBe('1,5 GB')
   const now = new Date(2026, 2, 1, 12).getTime()
   expect(formatDay(new Date(2026, 1, 28, 23).getTime(), now)).toBe('Gestern')
+})
+
+test('counts a clip as unseen until it was opened', () => {
+  expect(isUnseen({})).toBe(true)
+  expect(isUnseen({ favorite: true })).toBe(true)
+  expect(isUnseen({ seen: true })).toBe(false)
+  expect(isUnseen({ position: 12 })).toBe(false)
 })
