@@ -9,15 +9,27 @@ export interface Clip {
   mtime: number
 }
 
+export interface MediaInfo {
+  /** Seconds, 0 if unknown. */
+  duration: number
+  width: number
+  height: number
+  fps: number
+}
+
+export type MediaRecord = Record<string, MediaInfo>
+
 export interface Library {
   clips: Clip[]
   folders: string[]
   missing: string[]
+  media: MediaRecord
 }
 
 export interface Api {
   getLibrary(): Promise<Library>
   onLibrary(listener: (library: Library) => void): () => void
+  onMedia(listener: (media: MediaRecord) => void): () => void
   addFolder(): Promise<void>
   removeFolder(folder: string): Promise<void>
 }

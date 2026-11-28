@@ -1,7 +1,9 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { join } from 'node:path'
-import type { Library } from '../shared/types'
+import type { Clip, Library, MediaRecord } from '../shared/types'
 import { scanFolders, watchFolders } from './library'
+import { MediaService } from './media'
+import { handleClipProtocol, registerClipScheme } from './protocol'
 import { JsonStore } from './store'
 
 interface Settings {
@@ -33,7 +35,29 @@ function startLibrary(): void {
   const settings = new JsonStore<Settings>(join(app.getPath('userData'), 'settings.json'), {
     folders: [join(app.getPath('videos'), 'Clips')]
   })
-  let library: Library = { clips: [], folders: settings.data.folders, missing: [] }
+  const media = new MediaService(join(app.getPath('userData'), 'cache'))
+  let library: Library = { clips: [], folders: settings.data.folders, missing: [], media: {} }
+  let byId = new Map<string, Clip>()
+  let updates: MediaRecord = {}
+  let flushTimer: NodeJS.Timeout | undefined
+
+  // Sends probe results in batches, so a big library does not flood the renderer.
+  function publishMedia(clip: Clip): void {
+    media.request(clip).then(
+      (info) => {
+        // Skip results that are unchanged or belong to an outdated version of the file.
+        if (library.media[clip.id] === info || byId.get(clip.id)?.mtime !== clip.mtime) return
+        library.media[clip.id] = info
+        updates[clip.id] = info
+        flushTimer ??= setTimeout(() => {
+          flushTimer = undefined
+          win?.webContents.send('media:changed', updates)
+          updates = {}
+        }, 250)
+      },
+      (error: Error) => console.warn(`No media info for ${clip.path}: ${error.message}`)
+    )
+  }
   let pending: Promise<void> | undefined
   let dirty = false
   let stopWatching = (): void => {}
@@ -45,9 +69,13 @@ function startLibrary(): void {
       while (dirty) {
         dirty = false
         const folders = settings.data.folders
-        library = { folders, ...(await scanFolders(folders)) }
+        const scan = await scanFolders(folders)
+        byId = new Map(scan.clips.map((clip) => [clip.id, clip]))
+        const known = Object.entries(library.media).filter(([id]) => byId.has(id))
+        library = { folders, ...scan, media: Object.fromEntries(known) }
       }
       win?.webContents.send('library:changed', library)
+      library.clips.forEach(publishMedia)
     })().finally(() => (pending = undefined))
     return pending
   }
@@ -62,6 +90,8 @@ function startLibrary(): void {
 
   const first = refresh()
   stopWatching = watchFolders(settings.data.folders, refresh)
+
+  handleClipProtocol((id) => byId.get(id), media)
 
   ipcMain.handle('library:get', async () => {
     await first
@@ -79,6 +109,7 @@ function startLibrary(): void {
   )
 }
 
+registerClipScheme()
 app.whenReady().then(() => {
   startLibrary()
   createWindow()

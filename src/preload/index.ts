@@ -10,6 +10,7 @@ function subscribe<T>(channel: string, listener: (value: T) => void): () => void
 const api: Api = {
   getLibrary: () => ipcRenderer.invoke('library:get'),
   onLibrary: (listener) => subscribe('library:changed', listener),
+  onMedia: (listener) => subscribe('media:changed', listener),
   addFolder: () => ipcRenderer.invoke('folders:add'),
   removeFolder: (folder) => ipcRenderer.invoke('folders:remove', folder)
 }
