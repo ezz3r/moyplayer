@@ -26,6 +26,7 @@ export function App() {
   const [view, setView] = useState<View>('all')
   const [query, setQuery] = useState('')
   const [sort, setSort] = usePref<string>('sort', 'newest')
+  const [sidebar, setSidebar] = usePref<boolean>('sidebar', true)
   const order: Sort = sort in SORTS ? (sort as Sort) : 'newest'
   const search = useDeferredValue(query)
   const clips = useMemo(
@@ -154,7 +155,15 @@ export function App() {
     const typing = event.target instanceof HTMLInputElement
     if (event.ctrlKey && event.key.toLowerCase() === 'f') {
       event.preventDefault()
-      searchField.current?.focus()
+      setSelection([])
+      // The search field comes back with the next frame if a selection had replaced it.
+      requestAnimationFrame(() => searchField.current?.focus())
+    } else if (event.ctrlKey && event.key.toLowerCase() === 'b') {
+      event.preventDefault()
+      setSidebar(!sidebar)
+    } else if (event.ctrlKey && event.key === ',') {
+      event.preventDefault()
+      setSettings(true)
     } else if (event.key === 'Escape') {
       if (typing) setQuery('')
       setSelection([])
@@ -176,43 +185,87 @@ export function App() {
 
   return (
     <>
-      <div className="app" inert={!!current}>
-        <Sidebar
-          clips={library?.clips ?? []}
-          metaOf={metaOf}
-          view={view}
-          onView={showView}
-          onSettings={() => setSettings(true)}
-        />
+      <div className={sidebar ? 'app' : 'app no-sidebar'} inert={!!current}>
+        {sidebar && (
+          <Sidebar
+            clips={library?.clips ?? []}
+            metaOf={metaOf}
+            view={view}
+            onView={showView}
+            onSettings={() => setSettings(true)}
+          />
+        )}
         <main>
           <header className="toolbar">
-            <h1>{viewTitle(view)}</h1>
-            {library && (
-              <span className="muted">
-                {clips.length} {clips.length === 1 ? 'Clip' : 'Clips'}
-              </span>
-            )}
-            <span className="spacer" />
-            <input
-              ref={searchField}
-              type="search"
-              aria-label="Clips suchen"
-              placeholder="Titel, Tags, Spiele"
-              title="Suchen (Strg+F)"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <select
-              aria-label="Sortierung"
-              value={order}
-              onChange={(event) => setSort(event.target.value)}
+            <button
+              className="control"
+              aria-label="Seitenleiste"
+              aria-pressed={sidebar}
+              title="Seitenleiste ein- oder ausblenden (Strg+B)"
+              onClick={() => setSidebar(!sidebar)}
             >
-              {Object.entries(SORTS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              <Icon name="sidebar" />
+            </button>
+            {!sidebar && (
+              <button
+                className="control"
+                aria-label="Einstellungen"
+                title="Einstellungen (Strg+Komma)"
+                onClick={() => setSettings(true)}
+              >
+                <Icon name="settings" />
+              </button>
+            )}
+            {selected.size > 0 ? (
+              <div className="selection" role="toolbar" aria-label="Auswahl">
+                <strong>{selected.size} ausgewählt</strong>
+                <span className="spacer" />
+                {menuItems([...selected]).map((item) => (
+                  <button
+                    key={item.label}
+                    className={item.danger ? 'control danger' : 'control'}
+                    aria-label={item.label}
+                    title={item.label}
+                    onClick={item.run}
+                  >
+                    <Icon name={item.icon} />
+                  </button>
+                ))}
+                <button className="button" onClick={() => setSelection([])}>
+                  Fertig
+                </button>
+              </div>
+            ) : (
+              <>
+                <h1>{viewTitle(view)}</h1>
+                {library && (
+                  <span className="muted">
+                    {clips.length} {clips.length === 1 ? 'Clip' : 'Clips'}
+                  </span>
+                )}
+                <span className="spacer" />
+                <input
+                  ref={searchField}
+                  type="search"
+                  aria-label="Clips suchen"
+                  placeholder="Titel, Tags, Spiele"
+                  title="Suchen (Strg+F)"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                <select
+                  aria-label="Sortierung"
+                  value={order}
+                  onChange={(event) => setSort(event.target.value)}
+                >
+                  {Object.entries(SORTS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
           </header>
           {library?.missing.map((folder) => (
             <div className="banner" role="alert" key={folder}>
@@ -273,23 +326,6 @@ export function App() {
               </p>
               <button className="button primary" onClick={() => window.api.addFolder()}>
                 Ordner hinzufügen
-              </button>
-            </div>
-          )}
-          {selected.size > 0 && (
-            <div className="selection" role="toolbar" aria-label="Auswahl">
-              <strong>{selected.size} ausgewählt</strong>
-              {menuItems([...selected]).map((item) => (
-                <button
-                  key={item.label}
-                  className={item.danger ? 'button danger' : 'button'}
-                  onClick={item.run}
-                >
-                  <Icon name={item.icon} size={16} /> {item.label}
-                </button>
-              ))}
-              <button className="button" onClick={() => setSelection([])}>
-                Auswahl aufheben
               </button>
             </div>
           )}

@@ -40,11 +40,15 @@ export function Sidebar({ clips, metaOf, view, onView, onSettings }: Props) {
 
   return (
     <aside className="sidebar">
-      <div className="brand">
-        <span className="brand-mark">
-          <Icon name="play" size={14} />
-        </span>
-        MoyPlayer
+      <div className="sidebar-bar">
+        <button
+          className="control"
+          aria-label="Einstellungen"
+          title="Einstellungen (Strg+Komma)"
+          onClick={onSettings}
+        >
+          <Icon name="settings" />
+        </button>
       </div>
       <nav>
         {item('all', 'film', 'Alle Clips', clips.length)}
@@ -54,9 +58,6 @@ export function Sidebar({ clips, metaOf, view, onView, onSettings }: Props) {
         {tags.length > 0 && <h3>Tags</h3>}
         {tags.map(([name, count]) => item(`tag:${name}`, 'tag', name, count))}
       </nav>
-      <button className="button" onClick={onSettings}>
-        <Icon name="settings" /> Einstellungen
-      </button>
     </aside>
   )
 }

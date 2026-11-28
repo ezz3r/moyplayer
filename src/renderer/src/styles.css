@@ -48,8 +48,7 @@ button {
 
 h1,
 h2,
-h3,
-.brand {
+h3 {
   font-family: var(--display);
   font-weight: 600;
 }
@@ -76,28 +75,6 @@ h1 {
   padding: 20px 12px 16px;
   background: var(--surface);
   min-height: 0;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 10px;
-  font-size: 20px;
-}
-
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--bg);
-}
-
-.brand-mark path {
-  fill: currentColor;
 }
 
 nav {
@@ -632,19 +609,6 @@ input:not([type='range']) {
   box-shadow: 0 0 0 3px var(--accent);
 }
 
-.selection {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 28px;
-  background: var(--surface);
-}
-
-.selection strong {
-  margin-right: auto;
-}
-
 .button.danger {
   background: var(--danger);
   color: var(--bg);
@@ -778,4 +742,65 @@ dialog label.check {
 progress {
   width: min(280px, 60%);
   accent-color: var(--accent);
+}
+
+/* Window buttons sit on the right of this strip; bars leave them room. */
+:root {
+  --titlebar: 52px;
+  --window-buttons: calc(100vw - env(titlebar-area-width, 100vw));
+}
+
+.app.no-sidebar {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.toolbar,
+.sidebar-bar,
+.player-bar {
+  min-height: var(--titlebar);
+  -webkit-app-region: drag;
+}
+
+button,
+input,
+select,
+dialog,
+.menu {
+  -webkit-app-region: no-drag;
+}
+
+.toolbar,
+.player-bar {
+  padding: 0 calc(var(--window-buttons) + 12px) 0 12px;
+}
+
+.player:fullscreen .player-bar {
+  padding-right: 12px;
+}
+
+.sidebar {
+  padding-top: 0;
+  gap: 4px;
+}
+
+.sidebar-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.toolbar input {
+  width: min(260px, 22vw);
+  min-width: 120px;
+}
+
+.selection {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+}
+
+.control.danger {
+  color: var(--danger);
 }

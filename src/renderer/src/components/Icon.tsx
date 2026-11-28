@@ -22,7 +22,8 @@ const PATHS = {
   link: 'M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1',
   tag: 'M3 12V3h9l9 9-9 9zM8 8v.01',
   check: 'M5 12l5 5 9-10',
-  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'
+  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+  sidebar: 'M4 5h16v14H4zM9 5v14'
 }
 
 export type IconName = keyof typeof PATHS

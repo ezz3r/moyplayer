@@ -50,8 +50,8 @@ export function Player({ title, position, actions, ...playback }: Props) {
       onMouseDown={(event) => (event.target as Element).closest('button') && event.preventDefault()}
     >
       <header className="player-bar">
-        <button className="button" onClick={onClose}>
-          <Icon name="back" /> Zurück
+        <button className="control" aria-label="Zurück" title="Zurück (Esc)" onClick={onClose}>
+          <Icon name="back" size={20} />
         </button>
         <div className="player-title">
           <h2>{title}</h2>

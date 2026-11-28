@@ -15,6 +15,9 @@ function createWindow(): void {
     minHeight: 560,
     backgroundColor: '#161826',
     autoHideMenuBar: true,
+    // The page draws the title bar; Windows still provides its own window buttons.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#00000000', symbolColor: '#ffffff', height: 52 },
     webPreferences: { preload: join(__dirname, '../preload/index.js') }
   })
 
