@@ -197,7 +197,8 @@ export function App() {
               ref={searchField}
               type="search"
               aria-label="Clips suchen"
-              placeholder="Suchen (Strg+F)"
+              placeholder="Titel, Tags, Spiele"
+              title="Suchen (Strg+F)"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -247,15 +248,21 @@ export function App() {
                   ? 'Markiere Clips mit dem Stern, dann erscheinen sie hier.'
                   : 'Ändere die Suche oder wähle links eine andere Ansicht.'}
               </p>
-              <button
-                className="button"
-                onClick={() => {
-                  setQuery('')
-                  showView('all')
-                }}
-              >
-                Alle Clips zeigen
-              </button>
+              {search && view !== 'all' ? (
+                <button className="button" onClick={() => showView('all')}>
+                  In allen Clips suchen
+                </button>
+              ) : (
+                <button
+                  className="button"
+                  onClick={() => {
+                    setQuery('')
+                    showView('all')
+                  }}
+                >
+                  {search ? 'Suche löschen' : 'Alle Clips zeigen'}
+                </button>
+              )}
             </div>
           ) : (
             <div className="empty">

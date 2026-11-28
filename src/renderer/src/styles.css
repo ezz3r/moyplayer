@@ -6,7 +6,9 @@
   --text: #eceef8;
   --muted: #959bbd;
   --accent: #ffb224;
-  --danger: #ff5d6c;
+  --danger: #ff7a85;
+  /* Unfilled part of sliders, at least 3:1 against the background. */
+  --track: #6b7199;
   --display: 'Bahnschrift', 'DIN Alternate', 'Segoe UI', system-ui, sans-serif;
   color-scheme: dark;
   font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
@@ -462,7 +464,7 @@ select {
 
 input[type='range'] {
   appearance: none;
-  height: 16px;
+  height: 28px;
   background: transparent;
   cursor: pointer;
 }
@@ -470,7 +472,7 @@ input[type='range'] {
 input[type='range']::-webkit-slider-runnable-track {
   height: 5px;
   border-radius: 3px;
-  background: linear-gradient(to right, var(--accent) var(--fill), var(--line) var(--fill));
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--track) var(--fill));
 }
 
 input[type='range']::-webkit-slider-thumb {
@@ -506,7 +508,7 @@ input[type='range']::-webkit-slider-thumb {
 
 .seek-preview {
   position: absolute;
-  bottom: 26px;
+  bottom: 32px;
   /* Follows the pointer, but never leaves the bar. */
   left: calc(var(--at) * (100% - 208px));
   width: 208px;
@@ -770,5 +772,10 @@ dialog label.check {
 }
 
 .check input {
+  accent-color: var(--accent);
+}
+
+progress {
+  width: min(280px, 60%);
   accent-color: var(--accent);
 }

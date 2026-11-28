@@ -113,6 +113,8 @@ export function Playback(props: PlaybackProps) {
     if (document.querySelector('dialog[open]')) return
     const field = event.target instanceof HTMLInputElement ? event.target.type : ''
     if (event.target instanceof HTMLSelectElement || (field && field !== 'range')) return
+    // A button reached with the keyboard keeps Space for itself.
+    if (event.key === ' ' && event.target instanceof HTMLButtonElement) return
     // A focused slider keeps its arrow keys.
     if (field === 'range' && event.key.startsWith('Arrow')) return
     const actions: Record<string, (() => void) | undefined> = {
@@ -176,7 +178,10 @@ export function Playback(props: PlaybackProps) {
         {problem && (
           <div className="stage-message" role="alert">
             {problem === 'converting' ? (
-              <p>Clip wird für die Wiedergabe vorbereitet …</p>
+              <>
+                <p>Clip wird für die Wiedergabe vorbereitet …</p>
+                <progress aria-label="Clip wird vorbereitet" />
+              </>
             ) : (
               <>
                 <p>

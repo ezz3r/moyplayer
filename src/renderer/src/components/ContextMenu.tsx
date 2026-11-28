@@ -33,11 +33,26 @@ export function ContextMenu({ x, y, items, onClose }: Props) {
       className="menu"
       popover="auto"
       ref={menu}
+      role="menu"
       onToggle={(event) => event.newState === 'closed' && onClose()}
+      onKeyDown={(event) => {
+        const buttons = [...event.currentTarget.querySelectorAll('button')]
+        const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
+        const targets: Record<string, number> = {
+          ArrowDown: (at + 1) % buttons.length,
+          ArrowUp: (at - 1 + buttons.length) % buttons.length,
+          Home: 0,
+          End: buttons.length - 1
+        }
+        if (!(event.key in targets)) return
+        event.preventDefault()
+        buttons[targets[event.key]].focus()
+      }}
     >
       {items.map((item) => (
         <button
           key={item.label}
+          role="menuitem"
           className={item.danger ? 'danger' : undefined}
           onClick={() => {
             onClose()

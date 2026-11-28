@@ -46,6 +46,8 @@ export function Player({ title, position, actions, ...playback }: Props) {
       role="dialog"
       aria-label={title}
       onPointerMove={wake}
+      // Clicking a button must not focus it, or Space would repeat it instead of pausing.
+      onMouseDown={(event) => (event.target as Element).closest('button') && event.preventDefault()}
     >
       <header className="player-bar">
         <button className="button" onClick={onClose}>

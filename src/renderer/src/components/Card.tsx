@@ -52,7 +52,10 @@ export const Card = memo(function Card(props: Props) {
         stopPreview()
         actions.menu(clip.id, event)
       }}
-      onPointerEnter={() => (timer.current = window.setTimeout(() => setPreview(true), 350))}
+      onPointerEnter={() => {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        timer.current = window.setTimeout(() => setPreview(true), 350)
+      }}
       onPointerLeave={stopPreview}
     >
       <button
@@ -84,7 +87,7 @@ export const Card = memo(function Card(props: Props) {
       </button>
       <button
         className="card-toggle select"
-        aria-label="Auswählen"
+        aria-label={`${title} auswählen`}
         aria-pressed={selected}
         onClick={(event) => actions.select(clip.id, event.shiftKey)}
       >
@@ -92,7 +95,7 @@ export const Card = memo(function Card(props: Props) {
       </button>
       <button
         className="card-toggle star"
-        aria-label="Favorit"
+        aria-label={`Favorit: ${title}`}
         aria-pressed={favorite}
         onClick={() => actions.favorite(clip.id)}
       >
