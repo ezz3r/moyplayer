@@ -13,6 +13,7 @@ import { ContextMenu, type MenuItem } from './components/ContextMenu'
 import { DeleteDialog, EditDialog } from './components/Dialogs'
 import { GamePicker } from './components/GamePicker'
 import { Grid } from './components/Grid'
+import { Home, type HomeActions } from './components/Home'
 import { Icon } from './components/Icon'
 import { Player } from './components/Player'
 import { SettingsDialog } from './components/Settings'
@@ -25,7 +26,7 @@ import { filterClips, select, SORTS, titleOf, type Sort } from './lib/view'
 
 export function App() {
   const { library, metaOf, updateMeta } = useLibrary()
-  const [page, setPage] = useState<Page>('clips')
+  const [page, setPage] = useState<Page>('home')
   const [game, setGame] = useState('')
   const [favorites, setFavorites] = useState(false)
   const [query, setQuery] = useState('')
@@ -49,7 +50,7 @@ export function App() {
   const [playing, setPlaying] = useState<{ id: string; playlist: string[] }>()
   const [selection, setSelection] = useState<string[]>([])
   const [anchor, setAnchor] = useState<string>()
-  const [menu, setMenu] = useState<{ ids: string[]; x: number; y: number }>()
+  const [menu, setMenu] = useState<{ ids: string[]; playlist: string[]; x: number; y: number }>()
   const [editing, setEditing] = useState<string>()
   const [deleting, setDeleting] = useState<string[]>()
   const [settings, setSettings] = useState(false)
@@ -73,6 +74,11 @@ export function App() {
   const filter = (next: { game?: string; favorites?: boolean }): void => {
     if (next.game !== undefined) setGame(next.game)
     if (next.favorites !== undefined) setFavorites(next.favorites)
+    setSelection([])
+  }
+
+  const showPage = (next: Page): void => {
+    setPage(next)
     setSelection([])
   }
 
@@ -128,6 +134,7 @@ export function App() {
       menu: (id, event) =>
         setMenu({
           ids: selected.has(id) ? [...selected] : [id],
+          playlist: ids,
           x: event.clientX,
           y: event.clientY
         }),
@@ -135,13 +142,36 @@ export function App() {
     }
   }, [clips, anchor, selected, toggleFavorite])
 
-  const menuItems = (ids: string[]): MenuItem[] => {
+  const homeActions: HomeActions = useMemo(
+    () => ({
+      play: (id, playlist) => setPlaying({ id, playlist }),
+      favorite: (id) => toggleFavorite([id]),
+      menu: (id, playlist, event) =>
+        setMenu({ ids: [id], playlist, x: event.clientX, y: event.clientY }),
+      drag: (id) => window.api.startDrag([id]),
+      show: (next) => {
+        setGame(next.game ?? '')
+        setFavorites(next.favorites ?? false)
+        setQuery('')
+        setSelection([])
+        setPage('clips')
+      }
+    }),
+    [toggleFavorite]
+  )
+
+  const playRandom = (): void => {
+    const ids = [...byId.keys()]
+    setPlaying({ id: ids[Math.floor(Math.random() * ids.length)], playlist: ids })
+  }
+
+  const menuItems = (ids: string[], playlist = clips.map((c) => c.id)): MenuItem[] => {
     const single = ids.length === 1 ? ids[0] : undefined
     const items: (MenuItem | false)[] = [
       !!single && {
         icon: 'play',
         label: 'Abspielen',
-        run: () => setPlaying({ id: single, playlist: clips.map((c) => c.id) })
+        run: () => setPlaying({ id: single, playlist })
       },
       {
         icon: 'star',
@@ -168,19 +198,19 @@ export function App() {
     const typing = event.target instanceof HTMLInputElement
     if (event.ctrlKey && event.key.toLowerCase() === 'f') {
       event.preventDefault()
-      setSelection([])
+      showPage('clips')
       // The search field comes back with the next frame if a selection had replaced it.
       requestAnimationFrame(() => searchField.current?.focus())
-    } else if (event.ctrlKey && event.key === '2') {
+    } else if (event.ctrlKey && (event.key === '1' || event.key === '2')) {
       event.preventDefault()
-      setPage('clips')
+      showPage(event.key === '1' ? 'home' : 'clips')
     } else if (event.ctrlKey && event.key === ',') {
       event.preventDefault()
       setSettings(true)
     } else if (event.key === 'Escape') {
       if (typing) setQuery('')
       setSelection([])
-    } else if (typing) return
+    } else if (typing || page !== 'clips') return
     else if (event.ctrlKey && event.key.toLowerCase() === 'a') {
       event.preventDefault()
       setSelection(clips.map((c) => c.id))
@@ -199,10 +229,20 @@ export function App() {
   return (
     <>
       <div className="app" inert={!!current}>
-        <Sidebar page={page} onPage={setPage} onSettings={() => setSettings(true)} />
+        <Sidebar page={page} onPage={showPage} onSettings={() => setSettings(true)} />
         <main>
           <header className="toolbar">
-            {selected.size > 0 ? (
+            {page === 'home' ? (
+              <>
+                <h1>Home</h1>
+                <span className="spacer" />
+                {!!library?.clips.length && (
+                  <button className="button" onClick={playRandom}>
+                    <Icon name="shuffle" size={16} /> Zufälliger Clip
+                  </button>
+                )}
+              </>
+            ) : selected.size > 0 ? (
               <div className="selection" role="toolbar" aria-label="Auswahl">
                 <strong>{selected.size} ausgewählt</strong>
                 <span className="spacer" />
@@ -283,7 +323,16 @@ export function App() {
                 <div className="thumb loading" key={i} />
               ))}
             </div>
-          ) : clips.length ? (
+          ) : page === 'home' && library.clips.length ? (
+            <div className={library.missing.length ? 'home' : 'home under'}>
+              <Home
+                clips={library.clips}
+                media={library.media}
+                metaOf={metaOf}
+                actions={homeActions}
+              />
+            </div>
+          ) : page === 'clips' && clips.length ? (
             <Grid
               clips={clips}
               media={library.media}
@@ -353,7 +402,7 @@ export function App() {
         <ContextMenu
           x={menu.x}
           y={menu.y}
-          items={menuItems(menu.ids)}
+          items={menuItems(menu.ids, menu.playlist)}
           onClose={() => setMenu(undefined)}
         />
       )}

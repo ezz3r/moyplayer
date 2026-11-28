@@ -295,7 +295,7 @@ main {
   pointer-events: none;
 }
 
-.toolbar + :not(.grid) {
+.toolbar + :not(.grid, .home.under) {
   margin-top: var(--titlebar);
 }
 
@@ -950,6 +950,10 @@ dialog label.check {
   gap: 6px;
 }
 
+.picker input {
+  width: 100%;
+}
+
 .picker-list {
   overflow-y: auto;
 }
@@ -978,4 +982,292 @@ dialog label.check {
 .picker-option[aria-current] {
   color: var(--accent);
   font-weight: 600;
+}
+
+/* Dashboard */
+
+.home {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.home.under {
+  padding-top: var(--titlebar);
+}
+
+.home-body {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 8px 20px 28px;
+}
+
+.home-body h2 {
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: left;
+}
+
+button.stat:hover {
+  background: var(--raised);
+}
+
+.stat strong {
+  font-size: clamp(18px, 2vw, 26px);
+  white-space: nowrap;
+}
+
+.stat-label {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 16px;
+}
+
+/* Selecting several clips belongs to the clips page. */
+.home .card-toggle.select {
+  display: none;
+}
+
+.home-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.chart {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-height: 190px;
+}
+
+.chart-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chart-plot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  margin-top: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.chart-bar {
+  position: relative;
+  width: min(24px, 70%);
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+}
+
+.chart-column:hover .chart-bar {
+  filter: brightness(1.2);
+}
+
+.chart-column:hover .chart-plot {
+  background: var(--tint);
+}
+
+.chart-peak {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+}
+
+.chart-tip {
+  position: absolute;
+  bottom: calc(100% - 8px);
+  left: 50%;
+  z-index: 1;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 11px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* The tooltips of the outer columns stay inside the panel. */
+.chart-column:nth-child(-n + 2) .chart-tip {
+  left: 0;
+  transform: none;
+}
+
+.chart-column:nth-last-child(-n + 2) .chart-tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.chart-column:hover .chart-tip {
+  display: flex;
+}
+
+.chart-axis {
+  height: 18px;
+  padding-top: 4px;
+  overflow: visible;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.top-games {
+  padding: 0;
+  list-style: none;
+}
+
+.top-games button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.top-games button:hover {
+  background: var(--tint);
+}
+
+.top-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.top-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.top-track {
+  grid-column: 1 / -1;
+  height: 4px;
+}
+
+.top-track span {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+
+.game-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.game-tile {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.game-tile:hover {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35);
+}
+
+.game-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.game-tile-text {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 12px 10px;
+  background: linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0.85) 45%);
+}
+
+.game-tile-text strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.game-tile-text span {
+  font-size: 11px;
+}
+
+@media (max-width: 1100px) {
+  .home-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

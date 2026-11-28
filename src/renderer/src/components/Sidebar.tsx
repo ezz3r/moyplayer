@@ -1,6 +1,6 @@
 import { Icon, type IconName } from './Icon'
 
-export type Page = 'clips'
+export type Page = 'home' | 'clips'
 
 interface Props {
   page: Page
@@ -25,7 +25,10 @@ export function Sidebar({ page, onPage, onSettings }: Props) {
   return (
     <aside className="sidebar">
       <div className="sidebar-bar" />
-      <nav>{item('film', 'Clips', 'Strg+2', () => onPage('clips'), page === 'clips')}</nav>
+      <nav>
+        {item('home', 'Home', 'Strg+1', () => onPage('home'), page === 'home')}
+        {item('film', 'Clips', 'Strg+2', () => onPage('clips'), page === 'clips')}
+      </nav>
       {item('settings', 'Optionen', 'Strg+Komma', onSettings)}
     </aside>
   )

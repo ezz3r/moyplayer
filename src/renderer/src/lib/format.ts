@@ -11,12 +11,24 @@ const date = new Intl.DateTimeFormat('de-DE', {
   year: 'numeric'
 })
 
+const shortDate = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric' })
+
+export const formatShortDate = (timestamp: number): string => shortDate.format(timestamp)
+
 export function formatDuration(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds))
   const h = Math.floor(total / 3600)
   const m = Math.floor((total % 3600) / 60)
   const s = String(total % 60).padStart(2, '0')
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+}
+
+/** A long span in words, such as "3 Std. 12 Min.". */
+export function formatTotal(seconds: number): string {
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 1) return `${Math.round(seconds)} Sek.`
+  const hours = Math.floor(minutes / 60)
+  return hours ? `${hours} Std. ${minutes % 60} Min.` : `${minutes} Min.`
 }
 
 export function formatSize(bytes: number): string {
