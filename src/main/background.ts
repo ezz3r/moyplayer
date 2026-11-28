@@ -12,10 +12,10 @@ export function setupBackground(show: () => void) {
   function apply(): void {
     if (store.data.enabled === true && !tray) {
       tray = new Tray(nativeImage.createFromPath(icon).resize({ width: 32, height: 32 }))
-      tray.setToolTip('MoyPlayer')
+      tray.setToolTip('moyplayer')
       tray.setContextMenu(
         Menu.buildFromTemplate([
-          { label: 'MoyPlayer öffnen', click: show },
+          { label: 'moyplayer öffnen', click: show },
           { type: 'separator' },
           { label: 'Beenden', click: () => app.quit() }
         ])

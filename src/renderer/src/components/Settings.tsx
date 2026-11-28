@@ -159,7 +159,7 @@ function General() {
       )}
       <Switch
         label="Im Hintergrund weiterlaufen"
-        note="Schließen legt MoyPlayer in den Infobereich neben der Uhr. Dort lässt er sich beenden."
+        note="Schließen legt moyplayer in den Infobereich neben der Uhr. Dort lässt er sich beenden."
         checked={background}
         onChange={(next) => {
           setBackground(next)
@@ -323,7 +323,7 @@ function LibrarySettings({ folders, missing, clips }: LibraryProps) {
           Datenordner öffnen
         </button>
       </div>
-      {info && <p className="muted version">MoyPlayer {info.version}</p>}
+      {info && <p className="muted version">moyplayer {info.version}</p>}
     </>
   )
 }

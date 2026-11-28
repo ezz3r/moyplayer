@@ -1,6 +1,6 @@
 {
   "name": "moyplayer",
-  "productName": "MoyPlayer",
+  "productName": "moyplayer",
   "version": "0.1.0",
   "description": "Clip-Player für OBS-Clips",
   "author": "ezz3r",
@@ -49,7 +49,7 @@
   },
   "build": {
     "appId": "app.moyplayer",
-    "productName": "MoyPlayer",
+    "productName": "moyplayer",
     "files": [
       "out/**"
     ],
@@ -72,12 +72,12 @@
       ]
     },
     "nsis": {
-      "artifactName": "MoyPlayer-Setup.${ext}",
+      "artifactName": "moyplayer-Setup.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     },
     "portable": {
-      "artifactName": "MoyPlayer-Portable.${ext}"
+      "artifactName": "moyplayer-Portable.${ext}"
     }
   }
 }

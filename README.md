@@ -1,4 +1,4 @@
-# MoyPlayer
+# moyplayer
 
 Clip-Player für OBS-Clips unter Windows. Nimmt selbst nichts auf.
 
@@ -20,7 +20,7 @@ Clip-Player für OBS-Clips unter Windows. Nimmt selbst nichts auf.
 - **Einstellungen:** Startseite, Autostart, Weiterlaufen im Hintergrund, Akzentfarbe, Kartengröße,
   Wiedergabe, Clip-Ordner und Speicher
 
-Titel, Favoriten und Tags liegen in `%APPDATA%\MoyPlayer`. Vorhandene Videodateien werden nie verändert.
+Titel, Favoriten und Tags liegen in `%APPDATA%\moyplayer`. Vorhandene Videodateien werden nie verändert.
 Sie hängen am Dateipfad: Wird eine Datei außerhalb der App verschoben oder umbenannt, gehen sie für
 diesen Clip verloren.
 
@@ -66,8 +66,8 @@ npm run dist
 
 Ergebnis in `dist\`:
 
-- `MoyPlayer-Setup.exe`: Installer
-- `MoyPlayer-Portable.exe`: läuft ohne Installation
+- `moyplayer-Setup.exe`: Installer
+- `moyplayer-Portable.exe`: läuft ohne Installation
 
 Die Dateien sind nicht signiert. Windows SmartScreen warnt deshalb beim ersten Start
 („Weitere Informationen“, dann „Trotzdem ausführen“). Bricht der Build unter Windows mit

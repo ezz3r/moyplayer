@@ -1,4 +1,4 @@
-## Design review: MoyPlayer
+## Design review: moyplayer
 
 Stand: 28.11.2026. Geprüft mit dem Skill
 [apple-design](https://github.com/dickwu/apple-design-skill) (Commit `ab027f0`): Electron auf
