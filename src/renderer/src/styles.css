@@ -209,8 +209,7 @@ progress {
 }
 
 .toolbar,
-.sidebar-bar,
-.player-bar {
+.sidebar-bar {
   min-height: var(--titlebar);
   -webkit-app-region: drag;
 }
@@ -563,14 +562,34 @@ main {
   background: var(--raised) content-box;
 }
 
-/* Player: the video fills the window, controls float above it */
+/* Player: floats above the dimmed app, controls float above the video */
 
-.player {
+.player-backdrop {
   position: fixed;
   inset: 0;
   z-index: 3;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.6);
+}
+
+.player {
+  position: relative;
+  width: 80vw;
+  height: 80vh;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   background: #000;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
   outline: none;
+  /* The toolbar behind is a drag region, which would swallow clicks here. */
+  -webkit-app-region: no-drag;
+}
+
+.player:fullscreen {
+  border: 0;
+  border-radius: 0;
 }
 
 .stage,
@@ -609,12 +628,9 @@ main {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px calc(var(--window-buttons) + 12px) 28px 12px;
+  min-height: var(--titlebar);
+  padding: 8px 12px 28px;
   background: linear-gradient(rgb(0 0 0 / 0.85) 65%, rgb(0 0 0 / 0));
-}
-
-.player:fullscreen .player-bar {
-  padding-right: 12px;
 }
 
 .player-title {

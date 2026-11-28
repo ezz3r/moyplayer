@@ -43,55 +43,66 @@ export function Player({ title, position, actions, ...playback }: Props) {
   }
 
   return (
+    // Pressing beside the player closes it. Not on click: a slider drag may end out there.
     <div
-      className={idle ? 'player idle' : 'player'}
-      ref={root}
-      tabIndex={-1}
-      role="dialog"
-      aria-label={title}
-      onPointerMove={wake}
-      onKeyDown={wake}
-      // Clicking a button must not focus it, or Space would repeat it instead of pausing.
-      onMouseDown={(event) => (event.target as Element).closest('button') && event.preventDefault()}
+      className="player-backdrop"
+      onPointerDown={(event) =>
+        event.button === 0 && event.target === event.currentTarget && onClose()
+      }
     >
-      <header className="player-bar">
-        <button className="control" aria-label="Zurück" title="Zurück (Esc)" onClick={onClose}>
-          <Icon name="back" size={20} />
-        </button>
-        <div className="player-title">
-          <h2>{title}</h2>
-          <p className="muted">
-            {[
-              gameName(clip.folder),
-              `${formatDate(clip.mtime)}, ${formatTime(clip.mtime)}`,
-              media?.height ? `${media.width} × ${media.height}` : '',
-              media?.fps ? `${Math.round(media.fps)} FPS` : '',
-              formatSize(clip.size),
-              ...(meta.tags ?? []).map((tag) => `#${tag}`)
-            ]
-              .filter(Boolean)
-              .map((text) => (
-                <span key={text}>{text}</span>
-              ))}
-          </p>
-        </div>
-        <span className="muted">{position}</span>
-        <div className="player-actions">
-          {actions.map((action) => (
-            <button
-              key={action.label}
-              className="control"
-              aria-label={action.label}
-              data-on={(action.icon === 'star' && meta.favorite) || undefined}
-              title={action.label}
-              onClick={action.run}
-            >
-              <Icon name={action.icon} />
-            </button>
-          ))}
-        </div>
-      </header>
-      <Playback key={clip.id} {...playback} onFullscreen={fullscreen} />
+      <div
+        className={idle ? 'player idle' : 'player'}
+        ref={root}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onPointerMove={wake}
+        onKeyDown={wake}
+        // Clicking a button must not focus it, or Space would repeat it instead of pausing.
+        onMouseDown={(event) =>
+          (event.target as Element).closest('button') && event.preventDefault()
+        }
+      >
+        <header className="player-bar">
+          <button className="control" aria-label="Zurück" title="Zurück (Esc)" onClick={onClose}>
+            <Icon name="back" size={20} />
+          </button>
+          <div className="player-title">
+            <h2>{title}</h2>
+            <p className="muted">
+              {[
+                gameName(clip.folder),
+                `${formatDate(clip.mtime)}, ${formatTime(clip.mtime)}`,
+                media?.height ? `${media.width} × ${media.height}` : '',
+                media?.fps ? `${Math.round(media.fps)} FPS` : '',
+                formatSize(clip.size),
+                ...(meta.tags ?? []).map((tag) => `#${tag}`)
+              ]
+                .filter(Boolean)
+                .map((text) => (
+                  <span key={text}>{text}</span>
+                ))}
+            </p>
+          </div>
+          <span className="muted">{position}</span>
+          <div className="player-actions">
+            {actions.map((action) => (
+              <button
+                key={action.label}
+                className="control"
+                aria-label={action.label}
+                data-on={(action.icon === 'star' && meta.favorite) || undefined}
+                title={action.label}
+                onClick={action.run}
+              >
+                <Icon name={action.icon} />
+              </button>
+            ))}
+          </div>
+        </header>
+        <Playback key={clip.id} {...playback} onFullscreen={fullscreen} />
+      </div>
     </div>
   )
 }
