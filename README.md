@@ -5,7 +5,8 @@ Clip-Player für OBS-Clips unter Windows. Nimmt selbst nichts auf.
 ## Funktionen
 
 - **Home:** links Listen mit neuesten, angefangenen, ungesehenen und favorisierten Clips, rechts Kennzahlen, Clips
-  pro Woche und Spiele. Ungesehene Clips lassen sich nacheinander durchsehen oder gesammelt als
+  pro Woche und Spiele. Dazu ein Rückblick auf ältere Clips,
+  ein Aktivitätskalender, die Uhrzeiten, zu denen du clippst, und Rekorde Ungesehene Clips lassen sich nacheinander durchsehen oder gesammelt als
   gesehen markieren
 - **Clips:** alle Videos aus `Videos\Clips` (weitere Ordner in den Einstellungen). Neue Clips
   erscheinen automatisch, jeder Unterordner zählt als Spiel. Filter nach Spiel und Favoriten, Suche,

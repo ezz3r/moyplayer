@@ -1,18 +1,28 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Clip, ClipMeta, MediaRecord } from '../../../shared/types'
-import { formatSize, formatTotal } from '../lib/format'
+import { formatShortDate, formatSize, formatTotal } from '../lib/format'
 import { type Game } from '../lib/games'
-import { summarize } from '../lib/stats'
+import { oldClips, summarize } from '../lib/stats'
 import { usePref } from '../lib/usePref'
 import { isUnseen } from '../lib/view'
+import { BarChart } from './BarChart'
 import { ClipList, type ClipListActions } from './ClipList'
 import { Cover } from './Cover'
 import { Icon, type IconName } from './Icon'
-import { WeekChart } from './WeekChart'
+import { Insights } from './Insights'
+import { Memory } from './Memory'
 
 /** Most rows a list on this page has. */
 const ROWS = 6
 const TOP_GAMES = 6
+
+/** What the list of games can be ranked by. */
+const METRICS = [
+  { key: 'count', label: 'Anzahl' },
+  { key: 'bytes', label: 'Speicher' }
+] as const
+
+type Metric = (typeof METRICS)[number]['key']
 
 export interface HomeActions extends ClipListActions {
   markSeen: (ids: string[]) => void
@@ -74,20 +84,23 @@ function Section({ icon, title, action, children }: SectionProps) {
 
 interface GameRowProps {
   game: Game
-  /** Clip count of the biggest game, the full length of the bar. */
+  metric: Metric
+  /** Value of the biggest game, the full length of the bar. */
   max: number
   onClick: () => void
 }
 
-function GameRow({ game, max, onClick }: GameRowProps) {
+function GameRow({ game, metric, max, onClick }: GameRowProps) {
   return (
     <li>
       <button onClick={onClick}>
         <Cover clip={game.latest} />
         <span className="top-name">{game.name}</span>
-        <span className="top-count">{game.count}</span>
+        <span className="top-count">
+          {metric === 'count' ? game.count : formatSize(game.bytes)}
+        </span>
         <span className="top-track">
-          <span style={{ width: `${(game.count / max) * 100}%` }} />
+          <span style={{ width: `${(game[metric] / max) * 100}%` }} />
         </span>
       </button>
     </li>
@@ -99,6 +112,7 @@ export function Home({ clips, media, metaOf, actions }: Props) {
   // One fixed "now" per visit keeps the numbers stable while looking at them.
   const [now] = useState(Date.now)
   const [allGames, setAllGames] = useState(false)
+  const [metric, setMetric] = useState<Metric>('count')
   const summary = useMemo(() => summarize(clips, media, now), [clips, media, now])
   const [resume] = usePref('resume')
   // The library is sorted newest first.
@@ -112,7 +126,13 @@ export function Home({ clips, media, metaOf, actions }: Props) {
     return duration ? (metaOf(clip.id).position ?? 0) / duration : 0
   }
   const favorites = clips.filter((c) => metaOf(c.id).favorite)
-  const games = [...summary.games].sort((a, b) => b.count - a.count)
+  const games = [...summary.games].sort((a, b) => b[metric] - a[metric])
+  const old = oldClips(clips, now)
+  const playAll = (id: string): void =>
+    actions.play(
+      id,
+      clips.map((c) => c.id)
+    )
   const thisWeek = summary.weeks.at(-1)!.count
   const pending = summary.clips - summary.measured
 
@@ -196,6 +216,8 @@ export function Home({ clips, media, metaOf, actions }: Props) {
             )}
           </Section>
         </div>
+
+        <Insights clips={clips} media={media} now={now} onPlay={playAll} />
       </div>
 
       <div className="home-side">
@@ -220,19 +242,40 @@ export function Home({ clips, media, metaOf, actions }: Props) {
           />
         </section>
 
+        {old.length > 0 && <Memory clips={old} now={now} onPlay={playAll} />}
+
         <section className="panel">
           <h2>Clips pro Woche</h2>
-          <WeekChart weeks={summary.weeks} />
+          <BarChart
+            caption="Clips pro Woche"
+            bars={summary.weeks.map((week, i) => ({
+              key: week.start,
+              count: week.count,
+              label: `Woche ab ${formatShortDate(week.start)}`,
+              // Every third week and the current one, so the dates never collide.
+              axis: (summary.weeks.length - 1 - i) % 3 === 0 ? formatShortDate(week.start) : ''
+            }))}
+          />
         </section>
 
         <section className="panel">
-          <h2>Spiele ({games.length})</h2>
+          <header className="panel-head">
+            <h2>Spiele ({games.length})</h2>
+            <span className="segmented" role="group" aria-label="Spiele sortieren nach">
+              {METRICS.map(({ key, label }) => (
+                <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
+                  {label}
+                </button>
+              ))}
+            </span>
+          </header>
           <ol className="top-games">
             {(allGames ? games : games.slice(0, TOP_GAMES)).map((game) => (
               <GameRow
                 key={game.name}
                 game={game}
-                max={games[0].count}
+                metric={metric}
+                max={games[0][metric]}
                 onClick={() => actions.show({ game: game.name })}
               />
             ))}

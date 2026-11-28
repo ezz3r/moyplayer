@@ -14,6 +14,8 @@ export function defaultTitle(clip: Clip): string {
 export interface Game {
   name: string
   count: number
+  /** Disk space of all its clips. */
+  bytes: number
   /** The newest clip, used as cover. */
   latest: Clip
 }
@@ -24,9 +26,10 @@ export function listGames(clips: Clip[]): Game[] {
   for (const clip of clips) {
     const name = gameName(clip.folder)
     const game = games.get(name)
-    if (!game) games.set(name, { name, count: 1, latest: clip })
+    if (!game) games.set(name, { name, count: 1, bytes: clip.size, latest: clip })
     else {
       game.count++
+      game.bytes += clip.size
       if (clip.mtime > game.latest.mtime) game.latest = clip
     }
   }
