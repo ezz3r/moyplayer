@@ -1,9 +1,9 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { Clip, MediaRecord } from '../../../shared/types'
+import type { Clip, ClipMeta, MediaRecord } from '../../../shared/types'
 import { formatDate, formatTime } from '../lib/format'
-import { buildRows } from '../lib/view'
-import { Card } from './Card'
+import { buildRows, titleOf } from '../lib/view'
+import { Card, type CardActions } from './Card'
 
 const MIN_CARD = 264
 const GAP = 20
@@ -17,10 +17,13 @@ interface Props {
   byDay: boolean
   /** Changes when the user switches the view, which scrolls back to the top. */
   viewKey: string
-  onOpen: (id: string) => void
+  metaOf: (id: string) => ClipMeta
+  selected: Set<string>
+  actions: CardActions
 }
 
-export function Grid({ clips, media, byDay, viewKey, onOpen }: Props) {
+export function Grid(props: Props) {
+  const { clips, media, byDay, viewKey, metaOf, selected, actions } = props
   const scroller = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
 
@@ -45,8 +48,13 @@ export function Grid({ clips, media, byDay, viewKey, onOpen }: Props) {
     overscan: 3
   })
 
-  useLayoutEffect(() => virtualizer.measure(), [virtualizer, rows, rowHeight])
-  useEffect(() => scroller.current?.scrollTo(0, 0), [viewKey])
+  useLayoutEffect(() => {
+    virtualizer.measure()
+  }, [virtualizer, rows, rowHeight])
+  // Braces matter: scrollTo returns a promise, which React would take for a cleanup function.
+  useEffect(() => {
+    scroller.current?.scrollTo(0, 0)
+  }, [viewKey])
 
   return (
     <div className="grid" ref={scroller}>
@@ -70,7 +78,11 @@ export function Grid({ clips, media, byDay, viewKey, onOpen }: Props) {
                       clip={clip}
                       media={media[clip.id]}
                       date={byDay ? formatTime(clip.mtime) : formatDate(clip.mtime)}
-                      onOpen={onOpen}
+                      title={titleOf(clip, metaOf(clip.id))}
+                      favorite={!!metaOf(clip.id).favorite}
+                      selected={selected.has(clip.id)}
+                      selecting={selected.size > 0}
+                      actions={actions}
                     />
                   ))}
                 </div>

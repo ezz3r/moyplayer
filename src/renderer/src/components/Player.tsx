@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDate, formatSize, formatTime } from '../lib/format'
+import type { MenuItem } from './ContextMenu'
 import { Icon } from './Icon'
 import { Playback, type PlaybackProps } from './Playback'
 
-type Props = Omit<PlaybackProps, 'onFullscreen'> & { position: string }
+type Props = Omit<PlaybackProps, 'onFullscreen'> & {
+  title: string
+  position: string
+  actions: MenuItem[]
+}
 
 /** Overlay around the playback. Stays mounted between clips, so fullscreen survives. */
-export function Player({ position, ...playback }: Props) {
+export function Player({ title, position, actions, ...playback }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const [idle, setIdle] = useState(false)
   const timer = useRef<number>(undefined)
-  const { clip, media, onClose } = playback
+  const { clip, media, meta, onClose } = playback
 
   useEffect(() => {
     root.current!.focus()
@@ -39,7 +44,7 @@ export function Player({ position, ...playback }: Props) {
       ref={root}
       tabIndex={-1}
       role="dialog"
-      aria-label={clip.name}
+      aria-label={title}
       onPointerMove={wake}
     >
       <header className="player-bar">
@@ -47,14 +52,15 @@ export function Player({ position, ...playback }: Props) {
           <Icon name="back" /> Zurück
         </button>
         <div className="player-title">
-          <h2>{clip.name}</h2>
+          <h2>{title}</h2>
           <p className="muted">
             {[
               clip.folder,
               `${formatDate(clip.mtime)}, ${formatTime(clip.mtime)}`,
               media?.height ? `${media.width} × ${media.height}` : '',
               media?.fps ? `${Math.round(media.fps)} FPS` : '',
-              formatSize(clip.size)
+              formatSize(clip.size),
+              ...(meta.tags ?? []).map((tag) => `#${tag}`)
             ]
               .filter(Boolean)
               .map((text) => (
@@ -63,6 +69,20 @@ export function Player({ position, ...playback }: Props) {
           </p>
         </div>
         <span className="muted">{position}</span>
+        <div className="player-actions">
+          {actions.map((action) => (
+            <button
+              key={action.label}
+              className="control"
+              aria-label={action.label}
+              aria-pressed={action.icon === 'star' ? !!meta.favorite : undefined}
+              title={action.label}
+              onClick={action.run}
+            >
+              <Icon name={action.icon} />
+            </button>
+          ))}
+        </div>
       </header>
       <Playback key={clip.id} {...playback} onFullscreen={fullscreen} />
     </div>

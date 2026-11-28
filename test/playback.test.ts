@@ -20,3 +20,9 @@ test('merges meta patches and drops invalid values', () => {
   expect(mergeMeta({ position: 12 }, { position: 'x' })).toEqual({ position: 12 })
   expect(mergeMeta({ position: 12 }, null)).toEqual({ position: 12 })
 })
+
+test('merges title, favorite and tags', () => {
+  const meta = mergeMeta({}, { title: ' Ace ', favorite: true, tags: ['a', 5, 'A'] })
+  expect(meta).toEqual({ title: 'Ace', favorite: true, tags: ['a'] })
+  expect(mergeMeta(meta, { title: '', favorite: false, tags: [] })).toEqual({})
+})

@@ -1,22 +1,28 @@
 import { useMemo } from 'react'
-import type { Clip } from '../../../shared/types'
+import type { Clip, ClipMeta } from '../../../shared/types'
 import type { View } from '../lib/view'
 import { Icon, type IconName } from './Icon'
 
 interface Props {
   clips: Clip[]
+  metaOf: (id: string) => ClipMeta
   view: View
   onView: (view: View) => void
 }
 
-export function Sidebar({ clips, view, onView }: Props) {
-  const folders = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const clip of clips) {
-      if (clip.folder) counts.set(clip.folder, (counts.get(clip.folder) ?? 0) + 1)
-    }
-    return [...counts].sort(([a], [b]) => a.localeCompare(b, 'de'))
-  }, [clips])
+function countNames(names: string[]): [string, number][] {
+  const counts = new Map<string, number>()
+  for (const name of names) if (name) counts.set(name, (counts.get(name) ?? 0) + 1)
+  return [...counts].sort(([a], [b]) => a.localeCompare(b, 'de'))
+}
+
+export function Sidebar({ clips, metaOf, view, onView }: Props) {
+  const folders = useMemo(() => countNames(clips.map((c) => c.folder)), [clips])
+  const tags = useMemo(
+    () => countNames(clips.flatMap((c) => metaOf(c.id).tags ?? [])),
+    [clips, metaOf]
+  )
+  const favorites = clips.filter((c) => metaOf(c.id).favorite).length
 
   const item = (target: View, icon: IconName, label: string, count: number) => (
     <button
@@ -41,8 +47,11 @@ export function Sidebar({ clips, view, onView }: Props) {
       </div>
       <nav>
         {item('all', 'film', 'Alle Clips', clips.length)}
+        {item('favorites', 'star', 'Favoriten', favorites)}
         {folders.length > 0 && <h3>Spiele und Ordner</h3>}
         {folders.map(([name, count]) => item(`folder:${name}`, 'folder', name, count))}
+        {tags.length > 0 && <h3>Tags</h3>}
+        {tags.map(([name, count]) => item(`tag:${name}`, 'tag', name, count))}
       </nav>
       <button className="button" onClick={() => window.api.addFolder()}>
         <Icon name="plus" /> Ordner hinzufügen

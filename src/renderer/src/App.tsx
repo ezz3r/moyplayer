@@ -1,39 +1,209 @@
-import { useCallback, useMemo, useState } from 'react'
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
+import type { Clip } from '../../shared/types'
+import type { CardActions } from './components/Card'
+import { ContextMenu, type MenuItem } from './components/ContextMenu'
+import { DeleteDialog, EditDialog } from './components/Dialogs'
 import { Grid } from './components/Grid'
+import { Icon } from './components/Icon'
 import { Player } from './components/Player'
 import { Sidebar } from './components/Sidebar'
 import { useLibrary } from './lib/useLibrary'
-import { filterClips, type View } from './lib/view'
+import { usePref } from './lib/usePref'
+import { useToast } from './lib/useToast'
+import { filterClips, select, SORTS, titleOf, viewTitle, type Sort, type View } from './lib/view'
 
 export function App() {
   const { library, metaOf, updateMeta } = useLibrary()
   const [view, setView] = useState<View>('all')
-  const clips = useMemo(() => filterClips(library?.clips ?? [], view), [library?.clips, view])
-  // The playlist is fixed when the player opens, so it does not jump while watching.
-  const [playing, setPlaying] = useState<{ id: string; playlist: string[] }>()
-
-  const open = useCallback(
-    (id: string) => setPlaying({ id, playlist: clips.map((c) => c.id) }),
-    [clips]
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = usePref<string>('sort', 'newest')
+  const order: Sort = sort in SORTS ? (sort as Sort) : 'newest'
+  const search = useDeferredValue(query)
+  const clips = useMemo(
+    () =>
+      filterClips(library?.clips ?? [], {
+        view,
+        query: search,
+        sort: order,
+        metaOf,
+        media: library?.media ?? {}
+      }),
+    [library?.clips, library?.media, view, search, order, metaOf]
   )
 
+  // The playlist is fixed when the player opens, so it does not jump while watching.
+  const [playing, setPlaying] = useState<{ id: string; playlist: string[] }>()
+  const [selection, setSelection] = useState<string[]>([])
+  const [anchor, setAnchor] = useState<string>()
+  const [menu, setMenu] = useState<{ ids: string[]; x: number; y: number }>()
+  const [editing, setEditing] = useState<string>()
+  const [deleting, setDeleting] = useState<string[]>()
+  const [toast, setToast] = useToast()
+  const searchField = useRef<HTMLInputElement>(null)
+
   const byId = useMemo(() => new Map(library?.clips.map((c) => [c.id, c])), [library?.clips])
+  // Only clips that are visible count as selected, so nothing hidden gets deleted.
+  const selected = useMemo(() => {
+    const wanted = new Set(selection)
+    return new Set(clips.filter((c) => wanted.has(c.id)).map((c) => c.id))
+  }, [clips, selection])
   const current = playing && byId.get(playing.id)
   const playlist = playing?.playlist.filter((id) => byId.has(id)) ?? []
   const index = current ? playlist.indexOf(current.id) : -1
   const goTo = (id: string | undefined) =>
     id && index >= 0 ? () => setPlaying({ id, playlist }) : undefined
 
-  const title = view === 'all' ? 'Alle Clips' : view.slice(7)
+  const showView = (next: View): void => {
+    setView(next)
+    setSelection([])
+  }
+
+  const toggleFavorite = useCallback(
+    (ids: string[]) => {
+      const favorite = !ids.every((id) => metaOf(id).favorite)
+      ids.forEach((id) => updateMeta(id, { favorite }))
+    },
+    [metaOf, updateMeta]
+  )
+
+  async function copyFiles(ids: string[]): Promise<void> {
+    const ok = await window.api.copyFiles(ids)
+    setToast(
+      ok
+        ? 'Kopiert. Mit Strg+V zum Beispiel in Discord einfügen.'
+        : 'Kopieren ist fehlgeschlagen. Ziehe den Clip stattdessen ins Zielfenster.'
+    )
+  }
+
+  async function copyPaths(ids: string[]): Promise<void> {
+    await window.api.copyPaths(ids)
+    setToast('Pfad kopiert.')
+  }
+
+  async function remove(ids: string[]): Promise<void> {
+    if (current && ids.includes(current.id)) {
+      const rest = playlist.filter((id) => id === current.id || !ids.includes(id))
+      const at = rest.indexOf(current.id)
+      const next = rest[at + 1] ?? rest[at - 1]
+      setPlaying(next ? { id: next, playlist: rest.filter((id) => id !== current.id) } : undefined)
+      // Lets the video element release the file before it is moved.
+      await new Promise((resolve) => setTimeout(resolve, 150))
+    }
+    setSelection([])
+    const failed = await window.api.trash(ids)
+    if (failed.length) setToast(`Nicht gelöscht: ${failed.join(', ')}. Ist die Datei geöffnet?`)
+  }
+
+  const actions: CardActions = useMemo(() => {
+    const ids = clips.map((c) => c.id)
+    const change = (id: string, range: boolean): void => {
+      setSelection((old) => select(old, ids, id, anchor, range))
+      setAnchor(id)
+    }
+    return {
+      click: (id, event) => {
+        if (event.ctrlKey || event.shiftKey || selected.size) change(id, event.shiftKey)
+        else setPlaying({ id, playlist: ids })
+      },
+      select: change,
+      favorite: (id) => toggleFavorite([id]),
+      menu: (id, event) =>
+        setMenu({
+          ids: selected.has(id) ? [...selected] : [id],
+          x: event.clientX,
+          y: event.clientY
+        }),
+      drag: (id) => window.api.startDrag(selected.has(id) ? [...selected] : [id])
+    }
+  }, [clips, anchor, selected, toggleFavorite])
+
+  const menuItems = (ids: string[]): MenuItem[] => {
+    const single = ids.length === 1 ? ids[0] : undefined
+    const items: (MenuItem | false)[] = [
+      !!single && {
+        icon: 'play',
+        label: 'Abspielen',
+        run: () => setPlaying({ id: single, playlist: clips.map((c) => c.id) })
+      },
+      { icon: 'star', label: 'Favorit umschalten', run: () => toggleFavorite(ids) },
+      !!single && { icon: 'edit', label: 'Titel und Tags', run: () => setEditing(single) },
+      { icon: 'copy', label: 'Datei kopieren', run: () => copyFiles(ids) },
+      { icon: 'link', label: 'Pfad kopieren', run: () => copyPaths(ids) },
+      !!single && {
+        icon: 'folder',
+        label: 'Im Explorer zeigen',
+        run: () => window.api.showInFolder(single)
+      },
+      { icon: 'trash', label: 'Löschen', run: () => setDeleting(ids), danger: true }
+    ]
+    return items.filter((item) => item !== false)
+  }
+
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (current || document.querySelector('dialog[open], .menu')) return
+    const typing = event.target instanceof HTMLInputElement
+    if (event.ctrlKey && event.key.toLowerCase() === 'f') {
+      event.preventDefault()
+      searchField.current?.focus()
+    } else if (event.key === 'Escape') {
+      if (typing) setQuery('')
+      setSelection([])
+    } else if (typing) return
+    else if (event.ctrlKey && event.key.toLowerCase() === 'a') {
+      event.preventDefault()
+      setSelection(clips.map((c) => c.id))
+    } else if (event.key === 'Delete' && selected.size) setDeleting([...selected])
+  })
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent): void => onKey(event)
+    window.addEventListener('keydown', listener)
+    return () => window.removeEventListener('keydown', listener)
+  }, [])
+
+  const found = (ids: string[]): Clip[] => ids.flatMap((id) => byId.get(id) ?? [])
+  const edited = editing ? byId.get(editing) : undefined
 
   return (
     <>
       <div className="app" inert={!!current}>
-        <Sidebar clips={library?.clips ?? []} view={view} onView={setView} />
+        <Sidebar clips={library?.clips ?? []} metaOf={metaOf} view={view} onView={showView} />
         <main>
           <header className="toolbar">
-            <h1>{title}</h1>
-            {library && <span className="muted">{clips.length} Clips</span>}
+            <h1>{viewTitle(view)}</h1>
+            {library && (
+              <span className="muted">
+                {clips.length} {clips.length === 1 ? 'Clip' : 'Clips'}
+              </span>
+            )}
+            <span className="spacer" />
+            <input
+              ref={searchField}
+              type="search"
+              aria-label="Clips suchen"
+              placeholder="Suchen (Strg+F)"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <select
+              aria-label="Sortierung"
+              value={order}
+              onChange={(event) => setSort(event.target.value)}
+            >
+              {Object.entries(SORTS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </header>
           {library?.missing.map((folder) => (
             <div className="banner" role="alert" key={folder}>
@@ -52,7 +222,33 @@ export function App() {
               ))}
             </div>
           ) : clips.length ? (
-            <Grid clips={clips} media={library.media} byDay viewKey={view} onOpen={open} />
+            <Grid
+              clips={clips}
+              media={library.media}
+              byDay={order === 'newest' || order === 'oldest'}
+              viewKey={`${view} ${search} ${order}`}
+              metaOf={metaOf}
+              selected={selected}
+              actions={actions}
+            />
+          ) : library.clips.length ? (
+            <div className="empty">
+              <h2>Keine passenden Clips</h2>
+              <p>
+                {view === 'favorites' && !search
+                  ? 'Markiere Clips mit dem Stern, dann erscheinen sie hier.'
+                  : 'Ändere die Suche oder wähle links eine andere Ansicht.'}
+              </p>
+              <button
+                className="button"
+                onClick={() => {
+                  setQuery('')
+                  showView('all')
+                }}
+              >
+                Alle Clips zeigen
+              </button>
+            </div>
           ) : (
             <div className="empty">
               <h2>Noch keine Clips</h2>
@@ -65,20 +261,69 @@ export function App() {
               </button>
             </div>
           )}
+          {selected.size > 0 && (
+            <div className="selection" role="toolbar" aria-label="Auswahl">
+              <strong>{selected.size} ausgewählt</strong>
+              {menuItems([...selected]).map((item) => (
+                <button
+                  key={item.label}
+                  className={item.danger ? 'button danger' : 'button'}
+                  onClick={item.run}
+                >
+                  <Icon name={item.icon} size={16} /> {item.label}
+                </button>
+              ))}
+              <button className="button" onClick={() => setSelection([])}>
+                Auswahl aufheben
+              </button>
+            </div>
+          )}
         </main>
       </div>
       {current && (
         <Player
           clip={current}
+          title={titleOf(current, metaOf(current.id))}
           media={library?.media[current.id]}
           meta={metaOf(current.id)}
           onMeta={updateMeta}
           position={`${index + 1} / ${playlist.length}`}
+          actions={menuItems([current.id]).filter((item) => item.icon !== 'play')}
+          onFavorite={() => toggleFavorite([current.id])}
+          onEdit={() => setEditing(current.id)}
+          onDelete={() => setDeleting([current.id])}
           onPrevious={goTo(playlist[index - 1])}
           onNext={goTo(playlist[index + 1])}
           onClose={() => setPlaying(undefined)}
         />
       )}
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={menuItems(menu.ids)}
+          onClose={() => setMenu(undefined)}
+        />
+      )}
+      {edited && (
+        <EditDialog
+          key={edited.id}
+          clip={edited}
+          meta={metaOf(edited.id)}
+          onSave={(patch) => updateMeta(edited.id, patch)}
+          onClose={() => setEditing(undefined)}
+        />
+      )}
+      {deleting && (
+        <DeleteDialog
+          names={found(deleting).map((c) => titleOf(c, metaOf(c.id)))}
+          onConfirm={() => remove(deleting)}
+          onClose={() => setDeleting(undefined)}
+        />
+      )}
+      <div className="toast" role="status">
+        {toast}
+      </div>
     </>
   )
 }

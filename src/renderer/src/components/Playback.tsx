@@ -14,6 +14,9 @@ export interface PlaybackProps {
   onNext: (() => void) | undefined
   onClose: () => void
   onFullscreen: () => void
+  onFavorite: () => void
+  onEdit: () => void
+  onDelete: () => void
 }
 
 interface ControlProps {
@@ -41,6 +44,7 @@ function Control({ icon, label, action, pressed }: ControlProps) {
 /** Video and controls of one clip. Mounted once per clip. */
 export function Playback(props: PlaybackProps) {
   const { clip, media, meta, onMeta, onPrevious, onNext, onClose, onFullscreen } = props
+  const { onFavorite, onEdit, onDelete } = props
   const original = `clip://video/${clip.id}?v=${clip.mtime}`
   const video = useRef<HTMLVideoElement>(null)
   const [src, setSrc] = useState(original)
@@ -106,6 +110,7 @@ export function Playback(props: PlaybackProps) {
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.ctrlKey || event.altKey || event.metaKey) return
+    if (document.querySelector('dialog[open]')) return
     const field = event.target instanceof HTMLInputElement ? event.target.type : ''
     if (event.target instanceof HTMLSelectElement || (field && field !== 'range')) return
     // A focused slider keeps its arrow keys.
@@ -124,6 +129,9 @@ export function Playback(props: PlaybackProps) {
       m: () => setMuted(!muted),
       r: () => setLoop(!loop),
       f: onFullscreen,
+      s: onFavorite,
+      F2: onEdit,
+      Delete: onDelete,
       ',': () => stepFrame(-1),
       '.': () => stepFrame(1),
       '-': () => setSpeed(stepSpeed(speed, -1)),

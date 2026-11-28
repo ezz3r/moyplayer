@@ -15,7 +15,12 @@ const api: Api = {
   removeFolder: (folder) => ipcRenderer.invoke('folders:remove', folder),
   updateMeta: (id, patch) => ipcRenderer.invoke('meta:update', id, patch),
   remux: (id) => ipcRenderer.invoke('media:remux', id),
-  openExternal: (id) => ipcRenderer.invoke('clip:open', id)
+  openExternal: (id) => ipcRenderer.invoke('clip:open', id),
+  trash: (ids) => ipcRenderer.invoke('clips:trash', ids),
+  showInFolder: (id) => ipcRenderer.invoke('clip:show', id),
+  copyPaths: (ids) => ipcRenderer.invoke('clips:copy-paths', ids),
+  copyFiles: (ids) => ipcRenderer.invoke('clips:copy-files', ids),
+  startDrag: (ids) => ipcRenderer.send('clips:drag', ids)
 }
 
 contextBridge.exposeInMainWorld('api', api)

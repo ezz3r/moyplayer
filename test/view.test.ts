@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { formatDay, formatDuration, formatSize } from '../src/renderer/src/lib/format'
-import { buildRows, filterClips } from '../src/renderer/src/lib/view'
-import type { Clip } from '../src/shared/types'
+import { buildRows, filterClips, select, type Sort } from '../src/renderer/src/lib/view'
+import { cleanTags } from '../src/shared/tags'
+import type { Clip, ClipMeta } from '../src/shared/types'
 
 const clip = (id: string, folder: string, mtime: number): Clip => ({
   id,
@@ -12,10 +13,41 @@ const clip = (id: string, folder: string, mtime: number): Clip => ({
   mtime
 })
 
-test('filters by folder', () => {
+const metas: Record<string, ClipMeta> = {
+  b: { title: 'Ace Clutch', favorite: true, tags: ['fun'] }
+}
+
+function ids(view: string, query = '', sort: Sort = 'newest'): string[] {
   const clips = [clip('a', 'CS', 1), clip('b', '', 2)]
-  expect(filterClips(clips, 'all')).toHaveLength(2)
-  expect(filterClips(clips, 'folder:CS').map((c) => c.id)).toEqual(['a'])
+  const media = { a: { duration: 9, width: 0, height: 0, fps: 0 } }
+  const metaOf = (id: string) => metas[id] ?? {}
+  return filterClips(clips, { view, query, sort, metaOf, media }).map((c) => c.id)
+}
+
+test('filters by view and search words', () => {
+  expect(ids('all')).toEqual(['b', 'a'])
+  expect(ids('folder:CS')).toEqual(['a'])
+  expect(ids('favorites')).toEqual(['b'])
+  expect(ids('tag:fun')).toEqual(['b'])
+  expect(ids('all', 'clutch FUN')).toEqual(['b'])
+  expect(ids('all', 'cs')).toEqual(['a'])
+})
+
+test('sorts', () => {
+  expect(ids('all', '', 'oldest')).toEqual(['a', 'b'])
+  expect(ids('all', '', 'longest')).toEqual(['a', 'b'])
+  expect(ids('all', '', 'name')).toEqual(['a', 'b'])
+})
+
+test('selects single clips and ranges', () => {
+  const order = ['a', 'b', 'c', 'd']
+  expect(select([], order, 'b', undefined, false)).toEqual(['b'])
+  expect(select(['b'], order, 'b', 'b', false)).toEqual([])
+  expect(select(['d'], order, 'a', 'c', true)).toEqual(['d', 'a', 'b', 'c'])
+})
+
+test('cleans tags', () => {
+  expect(cleanTags([' Ace ', 'ace', '', 'x'.repeat(50)])).toEqual(['Ace', 'x'.repeat(40)])
 })
 
 test('builds rows with one header per day', () => {

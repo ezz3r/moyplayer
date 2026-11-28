@@ -21,6 +21,10 @@ export type MediaRecord = Record<string, MediaInfo>
 
 /** User data of a clip. The video file itself is never changed. */
 export interface ClipMeta {
+  /** Own title, shown instead of the file name. */
+  title?: string
+  favorite?: boolean
+  tags?: string[]
   /** Playback position in seconds to resume at, 0 for none. */
   position?: number
 }
@@ -43,4 +47,11 @@ export interface Api {
   /** Rewraps a file the player cannot read into MP4 and returns its URL, null on failure. */
   remux(id: string): Promise<string | null>
   openExternal(id: string): Promise<void>
+  /** Moves the files to the recycle bin. Returns the names of those that failed. */
+  trash(ids: string[]): Promise<string[]>
+  showInFolder(id: string): Promise<void>
+  copyPaths(ids: string[]): Promise<void>
+  /** Puts the files on the clipboard (paths as text outside Windows). */
+  copyFiles(ids: string[]): Promise<boolean>
+  startDrag(ids: string[]): void
 }

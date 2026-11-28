@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type { Clip, ClipMeta, Library, MediaRecord } from '../shared/types'
 import { scanFolders, watchFolders } from './library'
 import { MediaService } from './media'
+import { registerFileActions } from './files'
 import { mergeMeta } from './meta'
 import { handleClipProtocol } from './protocol'
 import { JsonStore } from './store'
@@ -123,4 +124,5 @@ export function startLibrary(getWindow: () => BrowserWindow | undefined): void {
     const clip = find(id)
     if (clip) await shell.openPath(clip.path)
   })
+  registerFileActions(find, media, refresh)
 }

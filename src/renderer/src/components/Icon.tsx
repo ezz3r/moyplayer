@@ -14,7 +14,14 @@ const PATHS = {
   autoplay: 'M5 5l7 7-7 7zM13 5l7 7-7 7z',
   fullscreen: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   frameBack: 'M15 6l-7 6 7 6',
-  frameForward: 'M9 6l7 6-7 6'
+  frameForward: 'M9 6l7 6-7 6',
+  star: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9.5l6.3-.7z',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  trash: 'M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  link: 'M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1',
+  tag: 'M3 12V3h9l9 9-9 9zM8 8v.01',
+  check: 'M5 12l5 5 9-10'
 }
 
 export type IconName = keyof typeof PATHS

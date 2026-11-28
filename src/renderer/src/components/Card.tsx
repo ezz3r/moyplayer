@@ -1,16 +1,30 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState, type MouseEvent } from 'react'
 import type { Clip, MediaInfo } from '../../../shared/types'
 import { formatDuration, formatSize } from '../lib/format'
 import { Icon } from './Icon'
+
+export interface CardActions {
+  /** A click opens the clip, or changes the selection (Ctrl, Shift or while selecting). */
+  click: (id: string, event: MouseEvent) => void
+  select: (id: string, range: boolean) => void
+  favorite: (id: string) => void
+  menu: (id: string, event: MouseEvent) => void
+  drag: (id: string) => void
+}
 
 interface Props {
   clip: Clip
   media: MediaInfo | undefined
   date: string
-  onOpen: (id: string) => void
+  title: string
+  favorite: boolean
+  selected: boolean
+  selecting: boolean
+  actions: CardActions
 }
 
-export const Card = memo(function Card({ clip, media, date, onOpen }: Props) {
+export const Card = memo(function Card(props: Props) {
+  const { clip, media, date, title, favorite, selected, selecting, actions } = props
   const [preview, setPreview] = useState(false)
   const [image, setImage] = useState<{ src: string; ok: boolean }>()
   const timer = useRef<number>(undefined)
@@ -19,19 +33,33 @@ export const Card = memo(function Card({ clip, media, date, onOpen }: Props) {
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
+  const stopPreview = (): void => {
+    clearTimeout(timer.current)
+    setPreview(false)
+  }
+
   return (
-    <article className="card">
+    <article
+      className={selected ? 'card selected' : selecting ? 'card selecting' : 'card'}
+      draggable
+      onDragStart={(event) => {
+        event.preventDefault()
+        stopPreview()
+        actions.drag(clip.id)
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        stopPreview()
+        actions.menu(clip.id, event)
+      }}
+      onPointerEnter={() => (timer.current = window.setTimeout(() => setPreview(true), 350))}
+      onPointerLeave={stopPreview}
+    >
       <button
         className="card-open"
-        onClick={() => {
-          clearTimeout(timer.current)
-          setPreview(false)
-          onOpen(clip.id)
-        }}
-        onPointerEnter={() => (timer.current = window.setTimeout(() => setPreview(true), 350))}
-        onPointerLeave={() => {
-          clearTimeout(timer.current)
-          setPreview(false)
+        onClick={(event) => {
+          stopPreview()
+          actions.click(clip.id, event)
         }}
       >
         <span className={`thumb ${state}`}>
@@ -46,13 +74,29 @@ export const Card = memo(function Card({ clip, media, date, onOpen }: Props) {
           {preview && <video src={`clip://video/${clip.id}?v=${clip.mtime}`} muted loop autoPlay />}
           {!!media?.duration && <span className="badge">{formatDuration(media.duration)}</span>}
         </span>
-        <span className="card-title" title={clip.name}>
-          {clip.name}
+        <span className="card-title" title={title}>
+          {title}
         </span>
         <span className="card-meta">
           <span>{date}</span>
           <span>{formatSize(clip.size)}</span>
         </span>
+      </button>
+      <button
+        className="card-toggle select"
+        aria-label="Auswählen"
+        aria-pressed={selected}
+        onClick={(event) => actions.select(clip.id, event.shiftKey)}
+      >
+        <Icon name="check" size={16} />
+      </button>
+      <button
+        className="card-toggle star"
+        aria-label="Favorit"
+        aria-pressed={favorite}
+        onClick={() => actions.favorite(clip.id)}
+      >
+        <Icon name="star" size={16} />
       </button>
     </article>
   )
