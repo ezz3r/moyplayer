@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDate, formatSize, formatTime } from '../lib/format'
+import { gameName } from '../lib/games'
 import type { MenuItem } from './ContextMenu'
 import { Icon } from './Icon'
 import { Playback, type PlaybackProps } from './Playback'
@@ -59,7 +60,7 @@ export function Player({ title, position, actions, ...playback }: Props) {
           <h2>{title}</h2>
           <p className="muted">
             {[
-              clip.folder,
+              gameName(clip.folder),
               `${formatDate(clip.mtime)}, ${formatTime(clip.mtime)}`,
               media?.height ? `${media.width} × ${media.height}` : '',
               media?.fps ? `${Math.round(media.fps)} FPS` : '',

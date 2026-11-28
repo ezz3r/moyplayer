@@ -11,34 +11,38 @@ import type { Clip } from '../../shared/types'
 import type { CardActions } from './components/Card'
 import { ContextMenu, type MenuItem } from './components/ContextMenu'
 import { DeleteDialog, EditDialog } from './components/Dialogs'
+import { GamePicker } from './components/GamePicker'
 import { Grid } from './components/Grid'
 import { Icon } from './components/Icon'
 import { Player } from './components/Player'
 import { SettingsDialog } from './components/Settings'
-import { Sidebar } from './components/Sidebar'
+import { Sidebar, type Page } from './components/Sidebar'
+import { listGames } from './lib/games'
 import { useLibrary } from './lib/useLibrary'
 import { usePref } from './lib/usePref'
 import { useToast } from './lib/useToast'
-import { filterClips, select, SORTS, titleOf, viewTitle, type Sort, type View } from './lib/view'
+import { filterClips, select, SORTS, titleOf, type Sort } from './lib/view'
 
 export function App() {
   const { library, metaOf, updateMeta } = useLibrary()
-  const [view, setView] = useState<View>('all')
+  const [page, setPage] = useState<Page>('clips')
+  const [game, setGame] = useState('')
+  const [favorites, setFavorites] = useState(false)
   const [query, setQuery] = useState('')
   const [sort, setSort] = usePref<string>('sort', 'newest')
-  const [sidebar, setSidebar] = usePref<boolean>('sidebar', true)
   const order: Sort = sort in SORTS ? (sort as Sort) : 'newest'
   const search = useDeferredValue(query)
   const clips = useMemo(
     () =>
       filterClips(library?.clips ?? [], {
-        view,
+        game,
+        favorites,
         query: search,
         sort: order,
         metaOf,
         media: library?.media ?? {}
       }),
-    [library?.clips, library?.media, view, search, order, metaOf]
+    [library?.clips, library?.media, game, favorites, search, order, metaOf]
   )
 
   // The playlist is fixed when the player opens, so it does not jump while watching.
@@ -58,14 +62,17 @@ export function App() {
     const wanted = new Set(selection)
     return new Set(clips.filter((c) => wanted.has(c.id)).map((c) => c.id))
   }, [clips, selection])
+  const games = useMemo(() => listGames(library?.clips ?? []), [library?.clips])
   const current = playing && byId.get(playing.id)
   const playlist = playing?.playlist.filter((id) => byId.has(id)) ?? []
   const index = current ? playlist.indexOf(current.id) : -1
   const goTo = (id: string | undefined) =>
     id && index >= 0 ? () => setPlaying({ id, playlist }) : undefined
 
-  const showView = (next: View): void => {
-    setView(next)
+  // Changing a filter ends the selection, so it never refers to clips that left the screen.
+  const filter = (next: { game?: string; favorites?: boolean }): void => {
+    if (next.game !== undefined) setGame(next.game)
+    if (next.favorites !== undefined) setFavorites(next.favorites)
     setSelection([])
   }
 
@@ -157,16 +164,16 @@ export function App() {
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (current || document.querySelector('dialog[open], .menu')) return
+    if (current || document.querySelector('dialog[open], :popover-open')) return
     const typing = event.target instanceof HTMLInputElement
     if (event.ctrlKey && event.key.toLowerCase() === 'f') {
       event.preventDefault()
       setSelection([])
       // The search field comes back with the next frame if a selection had replaced it.
       requestAnimationFrame(() => searchField.current?.focus())
-    } else if (event.ctrlKey && event.key.toLowerCase() === 'b') {
+    } else if (event.ctrlKey && event.key === '2') {
       event.preventDefault()
-      setSidebar(!sidebar)
+      setPage('clips')
     } else if (event.ctrlKey && event.key === ',') {
       event.preventDefault()
       setSettings(true)
@@ -191,37 +198,10 @@ export function App() {
 
   return (
     <>
-      <div className={sidebar ? 'app' : 'app no-sidebar'} inert={!!current}>
-        {sidebar && (
-          <Sidebar
-            clips={library?.clips ?? []}
-            metaOf={metaOf}
-            view={view}
-            onView={showView}
-            onSettings={() => setSettings(true)}
-          />
-        )}
+      <div className="app" inert={!!current}>
+        <Sidebar page={page} onPage={setPage} onSettings={() => setSettings(true)} />
         <main>
           <header className="toolbar">
-            <button
-              className="control"
-              aria-label="Seitenleiste"
-              aria-pressed={sidebar}
-              title="Seitenleiste ein- oder ausblenden (Strg+B)"
-              onClick={() => setSidebar(!sidebar)}
-            >
-              <Icon name="sidebar" />
-            </button>
-            {!sidebar && (
-              <button
-                className="control"
-                aria-label="Einstellungen"
-                title="Einstellungen (Strg+Komma)"
-                onClick={() => setSettings(true)}
-              >
-                <Icon name="settings" />
-              </button>
-            )}
             {selected.size > 0 ? (
               <div className="selection" role="toolbar" aria-label="Auswahl">
                 <strong>{selected.size} ausgewählt</strong>
@@ -243,13 +223,27 @@ export function App() {
               </div>
             ) : (
               <>
-                <h1>{viewTitle(view)}</h1>
+                <h1>Clips</h1>
                 {library && (
                   <span className="muted">
                     {clips.length} {clips.length === 1 ? 'Clip' : 'Clips'}
                   </span>
                 )}
                 <span className="spacer" />
+                <button
+                  className="control"
+                  aria-label="Nur Favoriten"
+                  aria-pressed={favorites}
+                  title="Nur Favoriten zeigen"
+                  onClick={() => filter({ favorites: !favorites })}
+                >
+                  <Icon name="star" />
+                </button>
+                <GamePicker
+                  games={games}
+                  value={game}
+                  onChange={(next) => filter({ game: next })}
+                />
                 <input
                   ref={searchField}
                   type="search"
@@ -294,7 +288,7 @@ export function App() {
               clips={clips}
               media={library.media}
               byDay={order === 'newest' || order === 'oldest'}
-              viewKey={`${view} ${search} ${order}`}
+              viewKey={`${game} ${favorites} ${search} ${order}`}
               metaOf={metaOf}
               selected={selected}
               actions={actions}
@@ -304,12 +298,12 @@ export function App() {
             <div className="empty">
               <h2>Keine passenden Clips</h2>
               <p>
-                {view === 'favorites' && !search
+                {favorites && !search
                   ? 'Markiere Clips mit dem Stern, dann erscheinen sie hier.'
-                  : 'Ändere die Suche oder wähle links eine andere Ansicht.'}
+                  : 'Ändere die Suche oder den Filter.'}
               </p>
-              {search && view !== 'all' ? (
-                <button className="button" onClick={() => showView('all')}>
+              {search && (game || favorites) ? (
+                <button className="button" onClick={() => filter({ game: '', favorites: false })}>
                   In allen Clips suchen
                 </button>
               ) : (
@@ -317,7 +311,7 @@ export function App() {
                   className="button"
                   onClick={() => {
                     setQuery('')
-                    showView('all')
+                    filter({ game: '', favorites: false })
                   }}
                 >
                   {search ? 'Suche löschen' : 'Alle Clips zeigen'}

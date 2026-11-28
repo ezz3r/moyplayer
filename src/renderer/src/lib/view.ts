@@ -1,8 +1,6 @@
 import type { Clip, ClipMeta, MediaRecord } from '../../../shared/types'
 import { formatDay } from './format'
-
-/** 'all', 'favorites', 'folder:<name>' or 'tag:<name>'. */
-export type View = string
+import { defaultTitle, gameName } from './games'
 
 export const SORTS = {
   newest: 'Neueste zuerst',
@@ -16,31 +14,29 @@ export type Sort = keyof typeof SORTS
 
 export type Row = { type: 'header'; label: string } | { type: 'clips'; clips: Clip[] }
 
-interface Filter {
-  view: View
+export interface Filter {
+  /** Game name, empty for all games. */
+  game: string
+  favorites: boolean
   query: string
   sort: Sort
   metaOf: (id: string) => ClipMeta
   media: MediaRecord
 }
 
-export function viewTitle(view: View): string {
-  if (view === 'all') return 'Alle Clips'
-  if (view === 'favorites') return 'Favoriten'
-  return view.slice(view.indexOf(':') + 1)
-}
+export const titleOf = (clip: Clip, meta: ClipMeta): string => meta.title || defaultTitle(clip)
 
-export const titleOf = (clip: Clip, meta: ClipMeta): string => meta.title || clip.name
-
-/** The clips of a view that contain every search word, in the chosen order. */
-export function filterClips(clips: Clip[], { view, query, sort, metaOf, media }: Filter): Clip[] {
+/** The clips that pass the filters and contain every search word, in the chosen order. */
+export function filterClips(clips: Clip[], filter: Filter): Clip[] {
+  const { game, favorites, query, sort, metaOf, media } = filter
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const found = clips.filter((clip) => {
     const meta = metaOf(clip.id)
-    if (view === 'favorites' && !meta.favorite) return false
-    if (view.startsWith('folder:') && clip.folder !== view.slice(7)) return false
-    if (view.startsWith('tag:') && !meta.tags?.includes(view.slice(4))) return false
-    const text = [meta.title, clip.name, clip.folder, ...(meta.tags ?? [])].join(' ').toLowerCase()
+    if (favorites && !meta.favorite) return false
+    const name = gameName(clip.folder)
+    if (game && name !== game) return false
+    const parts = [meta.title, clip.name, name, ...(meta.tags ?? [])]
+    const text = parts.join(' ').toLowerCase()
     return words.every((word) => text.includes(word))
   })
   const compare: Record<Sort, (a: Clip, b: Clip) => number> = {

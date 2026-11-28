@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState, type MouseEvent } from 'react'
 import type { Clip, MediaInfo } from '../../../shared/types'
-import { formatDuration, formatSize } from '../lib/format'
+import { formatDuration } from '../lib/format'
 import { Icon } from './Icon'
 
 export interface CardActions {
@@ -17,6 +17,7 @@ interface Props {
   media: MediaInfo | undefined
   date: string
   title: string
+  game: string
   favorite: boolean
   selected: boolean
   selecting: boolean
@@ -24,7 +25,7 @@ interface Props {
 }
 
 export const Card = memo(function Card(props: Props) {
-  const { clip, media, date, title, favorite, selected, selecting, actions } = props
+  const { clip, media, date, title, game, favorite, selected, selecting, actions } = props
   const [preview, setPreview] = useState(false)
   const [image, setImage] = useState<{ src: string; ok: boolean }>()
   const timer = useRef<number>(undefined)
@@ -81,8 +82,8 @@ export const Card = memo(function Card(props: Props) {
           {title}
         </span>
         <span className="card-meta">
+          <span className="card-game">{game}</span>
           <span>{date}</span>
-          <span>{formatSize(clip.size)}</span>
         </span>
       </button>
       <button

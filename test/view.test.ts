@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { formatDay, formatDuration, formatSize } from '../src/renderer/src/lib/format'
 import { buildRows, filterClips, select, type Sort } from '../src/renderer/src/lib/view'
+import { defaultTitle, gameName, listGames } from '../src/renderer/src/lib/games'
 import { cleanTags } from '../src/shared/tags'
 import type { Clip, ClipMeta } from '../src/shared/types'
 
@@ -17,26 +18,45 @@ const metas: Record<string, ClipMeta> = {
   b: { title: 'Ace Clutch', favorite: true, tags: ['fun'] }
 }
 
-function ids(view: string, query = '', sort: Sort = 'newest'): string[] {
-  const clips = [clip('a', 'CS', 1), clip('b', '', 2)]
+function ids(filter: { game?: string; favorites?: boolean; query?: string; sort?: Sort }) {
+  const clips = [clip('a', 'CS-Win64-Shipping', 1), clip('b', '', 2)]
   const media = { a: { duration: 9, width: 0, height: 0, fps: 0 } }
   const metaOf = (id: string) => metas[id] ?? {}
-  return filterClips(clips, { view, query, sort, metaOf, media }).map((c) => c.id)
+  const all = { game: '', favorites: false, query: '', sort: 'newest' as Sort, metaOf, media }
+  return filterClips(clips, { ...all, ...filter }).map((c) => c.id)
 }
 
-test('filters by view and search words', () => {
-  expect(ids('all')).toEqual(['b', 'a'])
-  expect(ids('folder:CS')).toEqual(['a'])
-  expect(ids('favorites')).toEqual(['b'])
-  expect(ids('tag:fun')).toEqual(['b'])
-  expect(ids('all', 'clutch FUN')).toEqual(['b'])
-  expect(ids('all', 'cs')).toEqual(['a'])
+test('filters by game, favorites and search words', () => {
+  expect(ids({})).toEqual(['b', 'a'])
+  expect(ids({ game: 'CS' })).toEqual(['a'])
+  expect(ids({ game: 'Ohne Ordner' })).toEqual(['b'])
+  expect(ids({ favorites: true })).toEqual(['b'])
+  expect(ids({ game: 'CS', favorites: true })).toEqual([])
+  expect(ids({ query: 'clutch FUN' })).toEqual(['b'])
+  expect(ids({ query: 'cs' })).toEqual(['a'])
+})
+
+test('derives game names and titles from folders', () => {
+  expect(gameName('Backrooms-Win64-Shipping')).toBe('Backrooms')
+  expect(gameName('Dungeons-WinGDK-Shipping')).toBe('Dungeons')
+  expect(gameName('Counter-Strike 2')).toBe('Counter-Strike 2')
+  const named = { ...clip('x', 'Valheim', 1), name: 'Valheim - Replay 1' }
+  expect(defaultTitle(named)).toBe('Replay 1')
+  expect(defaultTitle({ ...named, folder: 'Other' })).toBe('Valheim - Replay 1')
+})
+
+test('lists games with count and newest clip', () => {
+  const games = listGames([clip('a', 'B', 1), clip('b', 'A', 2), clip('c', 'B', 3)])
+  expect(games.map((g) => [g.name, g.count, g.latest.id])).toEqual([
+    ['A', 1, 'b'],
+    ['B', 2, 'c']
+  ])
 })
 
 test('sorts', () => {
-  expect(ids('all', '', 'oldest')).toEqual(['a', 'b'])
-  expect(ids('all', '', 'longest')).toEqual(['a', 'b'])
-  expect(ids('all', '', 'name')).toEqual(['a', 'b'])
+  expect(ids({ sort: 'oldest' })).toEqual(['a', 'b'])
+  expect(ids({ sort: 'longest' })).toEqual(['a', 'b'])
+  expect(ids({ sort: 'name' })).toEqual(['a', 'b'])
 })
 
 test('selects single clips and ranges', () => {

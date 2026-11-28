@@ -1,63 +1,32 @@
-import { useMemo } from 'react'
-import type { Clip, ClipMeta } from '../../../shared/types'
-import type { View } from '../lib/view'
 import { Icon, type IconName } from './Icon'
 
+export type Page = 'clips'
+
 interface Props {
-  clips: Clip[]
-  metaOf: (id: string) => ClipMeta
-  view: View
-  onView: (view: View) => void
+  page: Page
+  onPage: (page: Page) => void
   onSettings: () => void
 }
 
-function countNames(names: string[]): [string, number][] {
-  const counts = new Map<string, number>()
-  for (const name of names) if (name) counts.set(name, (counts.get(name) ?? 0) + 1)
-  return [...counts].sort(([a], [b]) => a.localeCompare(b, 'de'))
-}
-
-export function Sidebar({ clips, metaOf, view, onView, onSettings }: Props) {
-  const folders = useMemo(() => countNames(clips.map((c) => c.folder)), [clips])
-  const tags = useMemo(
-    () => countNames(clips.flatMap((c) => metaOf(c.id).tags ?? [])),
-    [clips, metaOf]
-  )
-  const favorites = clips.filter((c) => metaOf(c.id).favorite).length
-
-  const item = (target: View, icon: IconName, label: string, count: number) => (
+/** Narrow icon rail with the pages of the app. */
+export function Sidebar({ page, onPage, onSettings }: Props) {
+  const item = (icon: IconName, label: string, hint: string, run: () => void, active = false) => (
     <button
-      key={target}
-      className="nav-item"
-      aria-current={view === target ? 'page' : undefined}
-      onClick={() => onView(target)}
+      className="rail-item"
+      aria-current={active ? 'page' : undefined}
+      title={`${label} (${hint})`}
+      onClick={run}
     >
-      <Icon name={icon} />
-      <span className="nav-label">{label}</span>
-      <span className="nav-count">{count}</span>
+      <Icon name={icon} size={22} />
+      <span>{label}</span>
     </button>
   )
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-bar">
-        <button
-          className="control"
-          aria-label="Einstellungen"
-          title="Einstellungen (Strg+Komma)"
-          onClick={onSettings}
-        >
-          <Icon name="settings" />
-        </button>
-      </div>
-      <nav>
-        {item('all', 'film', 'Alle Clips', clips.length)}
-        {item('favorites', 'star', 'Favoriten', favorites)}
-        {folders.length > 0 && <h3>Spiele und Ordner</h3>}
-        {folders.map(([name, count]) => item(`folder:${name}`, 'folder', name, count))}
-        {tags.length > 0 && <h3>Tags</h3>}
-        {tags.map(([name, count]) => item(`tag:${name}`, 'tag', name, count))}
-      </nav>
+      <div className="sidebar-bar" />
+      <nav>{item('film', 'Clips', 'Strg+2', () => onPage('clips'), page === 'clips')}</nav>
+      {item('settings', 'Optionen', 'Strg+Komma', onSettings)}
     </aside>
   )
 }

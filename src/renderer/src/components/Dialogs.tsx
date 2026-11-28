@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { cleanTags } from '../../../shared/tags'
 import type { Clip, ClipMeta } from '../../../shared/types'
+import { defaultTitle } from '../lib/games'
 
 /** Native modal dialog: focus trap and Escape come with it. */
 export function Modal({ onClose, children }: { onClose: () => void; children: ReactNode }) {
@@ -33,7 +34,7 @@ export function EditDialog({ clip, meta, onSave, onClose }: EditProps) {
           const data = new FormData(event.currentTarget)
           const title = String(data.get('title')).trim()
           onSave({
-            title: title === clip.name ? '' : title,
+            title: title === defaultTitle(clip) ? '' : title,
             tags: cleanTags(String(data.get('tags')).split(','))
           })
           onClose()
@@ -42,7 +43,12 @@ export function EditDialog({ clip, meta, onSave, onClose }: EditProps) {
         <h2>Clip bearbeiten</h2>
         <label>
           Titel
-          <input name="title" defaultValue={meta.title || clip.name} maxLength={200} autoFocus />
+          <input
+            name="title"
+            defaultValue={meta.title || defaultTitle(clip)}
+            maxLength={200}
+            autoFocus
+          />
         </label>
         <label>
           Tags, mit Komma getrennt

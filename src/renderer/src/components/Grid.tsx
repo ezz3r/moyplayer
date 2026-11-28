@@ -2,6 +2,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Clip, ClipMeta, MediaRecord } from '../../../shared/types'
 import { formatDate, formatTime } from '../lib/format'
+import { gameName } from '../lib/games'
 import { buildRows, titleOf } from '../lib/view'
 import { Card, type CardActions } from './Card'
 
@@ -85,6 +86,7 @@ export function Grid(props: Props) {
                       media={media[clip.id]}
                       date={byDay ? formatTime(clip.mtime) : formatDate(clip.mtime)}
                       title={titleOf(clip, metaOf(clip.id))}
+                      game={gameName(clip.folder)}
                       favorite={!!metaOf(clip.id).favorite}
                       selected={selected.has(clip.id)}
                       selecting={selected.size > 0}

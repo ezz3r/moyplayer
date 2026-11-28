@@ -23,7 +23,9 @@ const PATHS = {
   tag: 'M3 12V3h9l9 9-9 9zM8 8v.01',
   check: 'M5 12l5 5 9-10',
   settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
-  sidebar: 'M4 5h16v14H4zM9 5v14'
+  home: 'M4 11l8-7 8 7M6 10v10h12V10',
+  chevron: 'M6 9l6 6 6-6',
+  shuffle: 'M4 7h3l10 10h3M17 4l3 3-3 3M4 17h3l3-3M14 10l3-3h3M17 14l3 3-3 3'
 }
 
 export type IconName = keyof typeof PATHS
