@@ -33,19 +33,20 @@ diesen Clip verloren.
 
 ## Windows-Installer bauen
 
+### Aus WSL (mit Docker)
+
+Benötigt ein laufendes Docker. Der erste Lauf lädt das Image `electronuserland/builder:wine`.
+
+```bash
+npm run dist:wsl
+```
+
+### Unter Windows
+
 Benötigt [Node.js](https://nodejs.org) 22.12 oder neuer **unter Windows**. Das Projekt muss auf
 einem Windows-Laufwerk liegen, und `node_modules` aus WSL/Linux darf nicht mitkopiert werden.
 
-Aus WSL auf das Windows-Laufwerk klonen:
-
-```bash
-git clone ~/repos/moyplayer /mnt/c/Users/<Name>/moyplayer
-```
-
-Dann in PowerShell:
-
 ```powershell
-cd $HOME\moyplayer
 npm install
 npm run dist
 ```
@@ -56,7 +57,7 @@ Ergebnis in `dist\`:
 - `MoyPlayer-Portable.exe`: läuft ohne Installation
 
 Die Dateien sind nicht signiert. Windows SmartScreen warnt deshalb beim ersten Start
-(„Weitere Informationen“, dann „Trotzdem ausführen“). Bricht der Build mit
+(„Weitere Informationen“, dann „Trotzdem ausführen“). Bricht der Build unter Windows mit
 `Cannot create symbolic link` ab, in den Windows-Einstellungen den Entwicklermodus einschalten.
 
 Das mitgelieferte FFmpeg steht unter der GPL. Beachte das, falls du die App weitergibst.
