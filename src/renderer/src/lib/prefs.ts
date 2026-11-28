@@ -41,7 +41,7 @@ export interface Prefs {
 export const DEFAULTS: Prefs = {
   startPage: 'home',
   confirmDelete: true,
-  accent: 'amber',
+  accent: 'green',
   cardSize: 'medium',
   groupByDay: true,
   hoverPreview: true,
