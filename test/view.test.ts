@@ -1,6 +1,13 @@
 import { expect, test } from 'vitest'
 import { formatDay, formatDuration, formatSize } from '../src/renderer/src/lib/format'
-import { buildRows, filterClips, select, type Sort, isUnseen } from '../src/renderer/src/lib/view'
+import {
+  buildRows,
+  filterClips,
+  select,
+  type Sort,
+  isUnseen,
+  columnsFor
+} from '../src/renderer/src/lib/view'
 import { defaultTitle, gameName, listGames } from '../src/renderer/src/lib/games'
 import { cleanTags } from '../src/shared/tags'
 import type { Clip, ClipMeta } from '../src/shared/types'
@@ -96,4 +103,11 @@ test('counts a clip as unseen until it was opened', () => {
   expect(isUnseen({ favorite: true })).toBe(true)
   expect(isUnseen({ seen: true })).toBe(false)
   expect(isUnseen({ position: 12 })).toBe(false)
+})
+
+test('fits as many cards as there is room for, at least one', () => {
+  expect(columnsFor(0, 260, 16)).toBe(1)
+  expect(columnsFor(535, 260, 16)).toBe(1)
+  expect(columnsFor(536, 260, 16)).toBe(2)
+  expect(columnsFor(2000, 260, 16)).toBe(7)
 })

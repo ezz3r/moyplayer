@@ -1,16 +1,19 @@
-import { useMemo, useState, type MouseEvent } from 'react'
+import { useMemo, useState, type MouseEvent, type ReactNode } from 'react'
 import type { Clip, ClipMeta, MediaRecord } from '../../../shared/types'
 import { formatDate, formatSize, formatTotal } from '../lib/format'
 import { gameName, type Game } from '../lib/games'
 import { summarize } from '../lib/stats'
 import { usePref } from '../lib/usePref'
-import { isUnseen, titleOf } from '../lib/view'
+import { useWidth } from '../lib/useWidth'
+import { columnsFor, isUnseen, titleOf } from '../lib/view'
 import { Card, type CardActions } from './Card'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 import { WeekChart } from './WeekChart'
 
-const NEWEST = 6
-const ROW = 3
+/** Narrowest card, gap between cards and padding of a section, as in the styles. */
+const MIN_CARD = 260
+const GAP = 16
+const SECTION_PADDING = 34
 const TOP_GAMES = 6
 
 export interface HomeActions {
@@ -54,7 +57,7 @@ interface StatProps {
   onClick?: () => void
 }
 
-function Shelf({ clips, media, metaOf, actions, single }: Props & { single?: boolean }) {
+function Shelf({ clips, media, metaOf, actions, columns }: Props & { columns: number }) {
   const cards = useMemo<CardActions>(() => {
     const ids = clips.map((c) => c.id)
     return {
@@ -67,7 +70,7 @@ function Shelf({ clips, media, metaOf, actions, single }: Props & { single?: boo
   }, [clips, actions])
 
   return (
-    <div className={single ? 'shelf single' : 'shelf'}>
+    <div className="shelf" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       {clips.map((clip) => (
         <Card
           key={clip.id}
@@ -83,6 +86,27 @@ function Shelf({ clips, media, metaOf, actions, single }: Props & { single?: boo
         />
       ))}
     </div>
+  )
+}
+
+interface SectionProps {
+  icon: IconName
+  title: string
+  action?: ReactNode
+  children: ReactNode
+}
+
+function Section({ icon, title, action, children }: SectionProps) {
+  return (
+    <section className="home-section">
+      <header className="section-head">
+        <h2>
+          <Icon name={icon} /> {title}
+        </h2>
+        {action}
+      </header>
+      {children}
+    </section>
   )
 }
 
@@ -125,24 +149,46 @@ export function Home({ clips, media, metaOf, actions }: Props) {
   const [allGames, setAllGames] = useState(false)
   const summary = useMemo(() => summarize(clips, media, now), [clips, media, now])
   const [resume] = usePref('resume')
+  const [main, width] = useWidth<HTMLDivElement>()
+  const columns = columnsFor(width - SECTION_PADDING, MIN_CARD, GAP)
   // The library is sorted newest first.
+  const newest = clips.slice(0, columns * 2)
+  const started = resume ? clips.filter((c) => metaOf(c.id).position).slice(0, columns) : []
   const unseen = clips.filter((c) => isUnseen(metaOf(c.id)))
-  const fresh = unseen.slice(0, ROW)
-  const started = resume ? clips.filter((c) => metaOf(c.id).position).slice(0, ROW) : []
-  const newest = clips.filter((c) => !fresh.includes(c)).slice(0, NEWEST)
+  // What is already shown at the top is not repeated further down.
+  const fresh = unseen.filter((c) => !newest.includes(c)).slice(0, columns)
   const favorites = clips.filter((c) => metaOf(c.id).favorite)
   const games = [...summary.games].sort((a, b) => b.count - a.count)
   const thisWeek = summary.weeks.at(-1)!.count
   const pending = summary.clips - summary.measured
-  const shelf = { media, metaOf, actions }
+  const shelf = { media, metaOf, actions, columns }
 
   return (
     <div className="home-body">
-      <div className="home-main">
+      <div className="home-main" ref={main}>
+        <Section
+          icon="film"
+          title="Neueste Clips"
+          action={
+            <button className="button" onClick={() => actions.show({})}>
+              Alle anzeigen
+            </button>
+          }
+        >
+          <Shelf clips={newest} {...shelf} />
+        </Section>
+
+        {started.length > 0 && (
+          <Section icon="play" title="Weiterschauen">
+            <Shelf clips={started} {...shelf} />
+          </Section>
+        )}
+
         {unseen.length > 0 && (
-          <section>
-            <header className="section-head">
-              <h2>Ungesehen ({unseen.length})</h2>
+          <Section
+            icon="eye"
+            title={`Ungesehen (${unseen.length})`}
+            action={
               <div className="button-row">
                 <button
                   className="button primary"
@@ -161,42 +207,28 @@ export function Home({ clips, media, metaOf, actions }: Props) {
                   Alle als gesehen markieren
                 </button>
               </div>
-            </header>
-            <Shelf clips={fresh} {...shelf} single />
-          </section>
-        )}
-
-        {started.length > 0 && (
-          <section>
-            <header className="section-head">
-              <h2>Weiterschauen</h2>
-            </header>
-            <Shelf clips={started} {...shelf} single />
-          </section>
-        )}
-
-        {newest.length > 0 && (
-          <section>
-            <header className="section-head">
-              <h2>Neueste Clips</h2>
-              <button className="button" onClick={() => actions.show({})}>
-                Alle anzeigen
-              </button>
-            </header>
-            <Shelf clips={newest} {...shelf} />
-          </section>
+            }
+          >
+            {fresh.length ? (
+              <Shelf clips={fresh} {...shelf} />
+            ) : (
+              <p className="muted">Alle ungesehenen Clips stehen oben bei den neuesten.</p>
+            )}
+          </Section>
         )}
 
         {favorites.length > 0 && (
-          <section>
-            <header className="section-head">
-              <h2>Favoriten</h2>
+          <Section
+            icon="star"
+            title="Favoriten"
+            action={
               <button className="button" onClick={() => actions.show({ favorites: true })}>
                 Alle anzeigen
               </button>
-            </header>
-            <Shelf clips={favorites.slice(0, ROW)} {...shelf} single />
-          </section>
+            }
+          >
+            <Shelf clips={favorites.slice(0, columns)} {...shelf} />
+          </Section>
         )}
       </div>
 

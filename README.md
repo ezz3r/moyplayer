@@ -4,7 +4,7 @@ Clip-Player für OBS-Clips unter Windows. Nimmt selbst nichts auf.
 
 ## Funktionen
 
-- **Home:** links ungesehene, angefangene, neueste und favorisierte Clips, rechts Kennzahlen, Clips
+- **Home:** links neueste, angefangene, ungesehene und favorisierte Clips, rechts Kennzahlen, Clips
   pro Woche und Spiele. Ungesehene Clips lassen sich nacheinander durchsehen oder gesammelt als
   gesehen markieren
 - **Clips:** alle Videos aus `Videos\Clips` (weitere Ordner in den Einstellungen). Neue Clips

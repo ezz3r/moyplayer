@@ -53,6 +53,10 @@ export function filterClips(clips: Clip[], filter: Filter): Clip[] {
   return found.sort(compare[sort])
 }
 
+/** How many cards of at least `min` pixels fit side by side. */
+export const columnsFor = (width: number, min: number, gap: number): number =>
+  Math.max(1, Math.floor((width + gap) / (min + gap)))
+
 /** Splits clips into grid rows. With `byDay`, every day starts with a header row. */
 export function buildRows(clips: Clip[], columns: number, byDay: boolean): Row[] {
   const rows: Row[] = []
