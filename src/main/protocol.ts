@@ -44,7 +44,7 @@ async function serve(path: string, request: Request): Promise<Response> {
 }
 
 /**
- * clip://video/<id> and clip://thumb/<id>. Only files known to the library are reachable,
+ * clip://video/<id>, clip://thumb/<id> and clip://remux/<id>. Only files known to the library are reachable,
  * the renderer never passes paths.
  */
 export function handleClipProtocol(
@@ -57,6 +57,7 @@ export function handleClipProtocol(
     if (!clip) return new Response(null, { status: 404 })
     try {
       if (url.host === 'video') return await serve(clip.path, request)
+      if (url.host === 'remux') return await serve(media.remuxPath(clip), request)
       if (url.host === 'thumb') {
         await media.request(clip, true)
         return await serve(media.posterPath(clip), request)

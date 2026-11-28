@@ -1,0 +1,245 @@
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { Clip, ClipMeta, MediaInfo } from '../../../shared/types'
+import { resumePosition, SPEEDS, stepSpeed } from '../lib/playback'
+import { usePref } from '../lib/usePref'
+import { Icon, type IconName } from './Icon'
+import { SeekBar } from './SeekBar'
+
+export interface PlaybackProps {
+  clip: Clip
+  media: MediaInfo | undefined
+  meta: ClipMeta
+  onMeta: (id: string, patch: ClipMeta) => void
+  onPrevious: (() => void) | undefined
+  onNext: (() => void) | undefined
+  onClose: () => void
+  onFullscreen: () => void
+}
+
+interface ControlProps {
+  icon: IconName
+  label: string
+  action: (() => void) | undefined
+  pressed?: boolean
+}
+
+function Control({ icon, label, action, pressed }: ControlProps) {
+  return (
+    <button
+      className="control"
+      aria-label={label}
+      aria-pressed={pressed}
+      title={label}
+      disabled={!action}
+      onClick={action}
+    >
+      <Icon name={icon} size={20} />
+    </button>
+  )
+}
+
+/** Video and controls of one clip. Mounted once per clip. */
+export function Playback(props: PlaybackProps) {
+  const { clip, media, meta, onMeta, onPrevious, onNext, onClose, onFullscreen } = props
+  const original = `clip://video/${clip.id}?v=${clip.mtime}`
+  const video = useRef<HTMLVideoElement>(null)
+  const [src, setSrc] = useState(original)
+  const [problem, setProblem] = useState<'converting' | 'unplayable'>()
+  const [playing, setPlaying] = useState(false)
+  const [duration, setDuration] = useState(media?.duration ?? 0)
+  const [volume, setVolume] = usePref<number>('volume', 1)
+  const [muted, setMuted] = usePref<boolean>('muted', false)
+  const [loop, setLoop] = usePref<boolean>('loop', false)
+  const [autoplay, setAutoplay] = usePref<boolean>('autoplayNext', false)
+  const [speed, setSpeed] = useState(1)
+  const [resumeAt] = useState(meta.position ?? 0)
+
+  useEffect(() => {
+    const element = video.current!
+    element.volume = volume
+    element.muted = muted
+    element.loop = loop
+    element.playbackRate = speed
+  }, [volume, muted, loop, speed, src])
+
+  const savePosition = (element: HTMLVideoElement): void => {
+    if (!element.duration) return
+    onMeta(clip.id, { position: resumePosition(element.currentTime, element.duration) })
+  }
+  const saveOnExit = useEffectEvent(savePosition)
+
+  useEffect(() => {
+    const element = video.current!
+    const interval = setInterval(() => !element.paused && saveOnExit(element), 5000)
+    return () => {
+      clearInterval(interval)
+      saveOnExit(element)
+    }
+  }, [])
+
+  const toggle = (): void => {
+    const element = video.current!
+    if (element.paused) element.play().catch(() => {})
+    else element.pause()
+  }
+  const skip = (seconds: number): void => {
+    video.current!.currentTime += seconds
+  }
+  const stepFrame = (direction: 1 | -1): void => {
+    video.current!.pause()
+    skip(direction / (media?.fps || 60))
+  }
+  const changeVolume = (next: number): void => {
+    setVolume(Math.round(Math.min(Math.max(next, 0), 1) * 100) / 100)
+    setMuted(false)
+  }
+
+  async function fail(): Promise<void> {
+    if (src !== original) return setProblem('unplayable')
+    setProblem('converting')
+    const converted = await window.api.remux(clip.id)
+    if (converted) {
+      setSrc(converted)
+      setProblem(undefined)
+    } else setProblem('unplayable')
+  }
+
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.ctrlKey || event.altKey || event.metaKey) return
+    const field = event.target instanceof HTMLInputElement ? event.target.type : ''
+    if (event.target instanceof HTMLSelectElement || (field && field !== 'range')) return
+    // A focused slider keeps its arrow keys.
+    if (field === 'range' && event.key.startsWith('Arrow')) return
+    const actions: Record<string, (() => void) | undefined> = {
+      ' ': toggle,
+      k: toggle,
+      j: () => skip(-10),
+      l: () => skip(10),
+      ArrowLeft: event.shiftKey ? onPrevious : () => skip(-5),
+      ArrowRight: event.shiftKey ? onNext : () => skip(5),
+      ArrowUp: () => changeVolume(volume + 0.05),
+      ArrowDown: () => changeVolume(volume - 0.05),
+      p: onPrevious,
+      n: onNext,
+      m: () => setMuted(!muted),
+      r: () => setLoop(!loop),
+      f: onFullscreen,
+      ',': () => stepFrame(-1),
+      '.': () => stepFrame(1),
+      '-': () => setSpeed(stepSpeed(speed, -1)),
+      '+': () => setSpeed(stepSpeed(speed, 1)),
+      Escape: onClose
+    }
+    const action = actions[event.key.length === 1 ? event.key.toLowerCase() : event.key]
+    if (!action) return
+    event.preventDefault()
+    action()
+  })
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent): void => onKey(event)
+    window.addEventListener('keydown', listener)
+    return () => window.removeEventListener('keydown', listener)
+  }, [])
+
+  return (
+    <>
+      <div className="stage">
+        <video
+          ref={video}
+          src={src}
+          autoPlay
+          onClick={toggle}
+          onDoubleClick={onFullscreen}
+          onPlay={() => setPlaying(true)}
+          onPause={(event) => {
+            setPlaying(false)
+            savePosition(event.currentTarget)
+          }}
+          onLoadedMetadata={(event) => {
+            const element = event.currentTarget
+            setDuration(element.duration)
+            element.playbackRate = speed
+            element.currentTime = resumePosition(resumeAt, element.duration)
+          }}
+          onEnded={() => autoplay && onNext?.()}
+          onError={fail}
+        />
+        {problem && (
+          <div className="stage-message" role="alert">
+            {problem === 'converting' ? (
+              <p>Clip wird für die Wiedergabe vorbereitet …</p>
+            ) : (
+              <>
+                <p>
+                  Dieser Clip kann hier nicht abgespielt werden. Meist fehlt der Videocodec, bei
+                  HEVC zum Beispiel die Unterstützung durch die Grafikkarte. In OBS hilft H.264 oder
+                  AV1.
+                </p>
+                <button className="button primary" onClick={() => window.api.openExternal(clip.id)}>
+                  Mit Standardprogramm öffnen
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="controls">
+        <SeekBar video={video} src={src} duration={duration} />
+        <div className="control-row">
+          <Control icon="previous" label="Vorheriger Clip (Umschalt + Links)" action={onPrevious} />
+          <Control
+            icon={playing ? 'pause' : 'play'}
+            label={playing ? 'Pause' : 'Abspielen'}
+            action={toggle}
+          />
+          <Control icon="next" label="Nächster Clip (Umschalt + Rechts)" action={onNext} />
+          <Control icon="frameBack" label="Ein Bild zurück (Komma)" action={() => stepFrame(-1)} />
+          <Control icon="frameForward" label="Ein Bild vor (Punkt)" action={() => stepFrame(1)} />
+          <Control
+            icon={muted ? 'muted' : 'volume'}
+            label="Stumm (M)"
+            action={() => setMuted(!muted)}
+            pressed={muted}
+          />
+          <input
+            className="volume"
+            type="range"
+            aria-label="Lautstärke"
+            min={0}
+            max={1}
+            step={0.01}
+            value={muted ? 0 : volume}
+            style={{ '--fill': `${(muted ? 0 : volume) * 100}%` } as object}
+            onChange={(event) => changeVolume(Number(event.target.value))}
+          />
+          <span className="spacer" />
+          <select
+            aria-label="Geschwindigkeit"
+            value={speed}
+            onChange={(event) => setSpeed(Number(event.target.value))}
+          >
+            {SPEEDS.map((value) => (
+              <option key={value} value={value}>
+                {String(value).replace('.', ',')}×
+              </option>
+            ))}
+          </select>
+          <Control
+            icon="loop"
+            label="Wiederholen (R)"
+            action={() => setLoop(!loop)}
+            pressed={loop}
+          />
+          <Control
+            icon="autoplay"
+            label="Nächsten Clip automatisch"
+            action={() => setAutoplay(!autoplay)}
+            pressed={autoplay}
+          />
+          <Control icon="fullscreen" label="Vollbild (F)" action={onFullscreen} />
+        </div>
+      </div>
+    </>
+  )
+}

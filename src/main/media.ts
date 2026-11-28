@@ -38,6 +38,7 @@ export function parseMediaInfo(log: string): MediaInfo {
 /** Creates and caches poster image and media info per clip version. */
 export class MediaService {
   private queue = new Queue(2)
+  private remuxQueue = new Queue(1)
   private cache = new Map<string, MediaInfo>()
   private failed = new Set<string>()
 
@@ -47,6 +48,30 @@ export class MediaService {
   private key = (clip: Clip): string => `${clip.id}-${clip.mtime}-${clip.size}`
 
   posterPath = (clip: Clip): string => join(this.dir, `${this.key(clip)}.jpg`)
+
+  remuxPath = (clip: Clip): string => join(this.dir, 'remux', `${this.key(clip)}.mp4`)
+
+  /** Copies the streams into an MP4 container without re-encoding. */
+  remux(clip: Clip): Promise<void> {
+    const target = this.remuxPath(clip)
+    return this.remuxQueue.add(target, async () => {
+      if (existsSync(target)) return
+      await mkdir(join(this.dir, 'remux'), { recursive: true })
+      const temp = `${target}.tmp.mp4`
+      const args = ['-y', '-i', clip.path, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy']
+      const result = await ffmpeg([...args, '-movflags', '+faststart', temp], 300_000)
+      if (!result.ok) {
+        await rm(temp, { force: true })
+        throw new Error(result.log.trim().split('\n').at(-1))
+      }
+      await rename(temp, target)
+    })
+  }
+
+  /** Remuxed copies are as big as the clips, so they only live for one session. */
+  clearRemuxed(): Promise<void> {
+    return rm(join(this.dir, 'remux'), { recursive: true, force: true })
+  }
 
   request(clip: Clip, urgent = false): Promise<MediaInfo> {
     const key = this.key(clip)

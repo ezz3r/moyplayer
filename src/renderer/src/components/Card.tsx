@@ -23,7 +23,11 @@ export const Card = memo(function Card({ clip, media, date, onOpen }: Props) {
     <article className="card">
       <button
         className="card-open"
-        onClick={() => onOpen(clip.id)}
+        onClick={() => {
+          clearTimeout(timer.current)
+          setPreview(false)
+          onOpen(clip.id)
+        }}
         onPointerEnter={() => (timer.current = window.setTimeout(() => setPreview(true), 350))}
         onPointerLeave={() => {
           clearTimeout(timer.current)

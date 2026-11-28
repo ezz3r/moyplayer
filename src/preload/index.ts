@@ -12,7 +12,10 @@ const api: Api = {
   onLibrary: (listener) => subscribe('library:changed', listener),
   onMedia: (listener) => subscribe('media:changed', listener),
   addFolder: () => ipcRenderer.invoke('folders:add'),
-  removeFolder: (folder) => ipcRenderer.invoke('folders:remove', folder)
+  removeFolder: (folder) => ipcRenderer.invoke('folders:remove', folder),
+  updateMeta: (id, patch) => ipcRenderer.invoke('meta:update', id, patch),
+  remux: (id) => ipcRenderer.invoke('media:remux', id),
+  openExternal: (id) => ipcRenderer.invoke('clip:open', id)
 }
 
 contextBridge.exposeInMainWorld('api', api)

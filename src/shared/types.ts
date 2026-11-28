@@ -19,11 +19,18 @@ export interface MediaInfo {
 
 export type MediaRecord = Record<string, MediaInfo>
 
+/** User data of a clip. The video file itself is never changed. */
+export interface ClipMeta {
+  /** Playback position in seconds to resume at, 0 for none. */
+  position?: number
+}
+
 export interface Library {
   clips: Clip[]
   folders: string[]
   missing: string[]
   media: MediaRecord
+  meta: Record<string, ClipMeta>
 }
 
 export interface Api {
@@ -32,4 +39,8 @@ export interface Api {
   onMedia(listener: (media: MediaRecord) => void): () => void
   addFolder(): Promise<void>
   removeFolder(folder: string): Promise<void>
+  updateMeta(id: string, patch: ClipMeta): Promise<void>
+  /** Rewraps a file the player cannot read into MP4 and returns its URL, null on failure. */
+  remux(id: string): Promise<string | null>
+  openExternal(id: string): Promise<void>
 }
