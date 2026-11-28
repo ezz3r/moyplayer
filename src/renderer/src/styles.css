@@ -265,12 +265,7 @@ nav {
   border-left: 1px solid var(--line);
 }
 
-.dock-item:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.dock-item:hover:enabled {
+.dock-item:hover {
   background: var(--tint);
   color: var(--text);
 }
@@ -1566,4 +1561,135 @@ button.stat:hover {
   height: 100%;
   border-radius: 0 4px 4px 0;
   background: var(--accent);
+}
+
+/* Random page: big tiles to choose what gets played */
+
+.mix {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 8px 20px var(--dock);
+}
+
+.mix h2 {
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 130px;
+  padding: 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  font-size: 15px;
+}
+
+.tile:hover {
+  background: var(--raised);
+}
+
+.tile span {
+  font-size: 12px;
+}
+
+.tile[aria-pressed='true'],
+.game-tile[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.tile[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+
+.game-tile {
+  position: relative;
+  min-height: 130px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.game-tile:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.game-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.game-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.game-tile-text {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 12px 10px;
+  background: linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0.85) 45%);
+}
+
+.game-tile-text strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.game-tile-text span {
+  font-size: 11px;
+}
+
+/* Stays in reach above the dock, however many games there are. */
+.mix-start {
+  position: sticky;
+  bottom: var(--dock);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 16px;
+  padding: 8px;
+  border-radius: 999px;
+}
+
+.mix-start span {
+  padding-left: 12px;
+}
+
+.mix-start .button {
+  min-height: 48px;
+  padding: 0 32px;
+  font-size: 15px;
 }

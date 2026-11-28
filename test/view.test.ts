@@ -6,7 +6,9 @@ import {
   select,
   type Sort,
   isUnseen,
-  columnsFor
+  columnsFor,
+  randomPool,
+  EVERYTHING
 } from '../src/renderer/src/lib/view'
 import { defaultTitle, gameName, listGames } from '../src/renderer/src/lib/games'
 import { cleanTags } from '../src/shared/tags'
@@ -110,4 +112,26 @@ test('fits as many cards as there is room for, at least one', () => {
   expect(columnsFor(535, 260, 16)).toBe(1)
   expect(columnsFor(536, 260, 16)).toBe(2)
   expect(columnsFor(2000, 260, 16)).toBe(7)
+})
+
+test('picks the clips for the random mode', () => {
+  const now = new Date(2026, 10, 28).getTime()
+  const day = 86_400_000
+  const clips = [
+    clip('new', 'A', now - day),
+    clip('month', 'B', now - 20 * day),
+    clip('old', 'A', now - 90 * day)
+  ]
+  const meta: Record<string, ClipMeta> = { old: { favorite: true, seen: true } }
+  const pick = (change: object) =>
+    randomPool(clips, { ...EVERYTHING, ...change }, (id) => meta[id] ?? {}, now).map((c) => c.id)
+
+  expect(pick({})).toEqual(['new', 'month', 'old'])
+  expect(pick({ days: 7 })).toEqual(['new'])
+  expect(pick({ days: 30 })).toEqual(['new', 'month'])
+  expect(pick({ favorites: true })).toEqual(['old'])
+  expect(pick({ unseen: true })).toEqual(['new', 'month'])
+  expect(pick({ games: ['A'] })).toEqual(['new', 'old'])
+  expect(pick({ games: ['A', 'B'], days: 30, unseen: true })).toEqual(['new', 'month'])
+  expect(pick({ favorites: true, unseen: true })).toEqual([])
 })

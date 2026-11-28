@@ -20,7 +20,7 @@ type PageId = keyof typeof PAGES
 
 const SHORTCUTS = [
   ['Strg + 1 / Strg + 2', 'Home / Clips'],
-  ['Strg + 3', 'Zufallsmodus'],
+  ['Strg + 3', 'Zufall'],
   ['Strg + F', 'Clips suchen'],
   ['Strg + A, Entf', 'Alle auswählen, Auswahl löschen'],
   ['Strg + Komma', 'Einstellungen'],

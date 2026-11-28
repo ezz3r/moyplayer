@@ -18,6 +18,7 @@ import { Home, type HomeActions } from './components/Home'
 import { Icon } from './components/Icon'
 import { Player } from './components/Player'
 import { SettingsDialog } from './components/Settings'
+import { Shuffle } from './components/Shuffle'
 import { Dock, type Page } from './components/Dock'
 import { listGames } from './lib/games'
 import { shuffle } from './lib/playback'
@@ -25,7 +26,7 @@ import { useLibrary } from './lib/useLibrary'
 import { ACCENTS } from './lib/prefs'
 import { readPref, usePref } from './lib/usePref'
 import { useToast } from './lib/useToast'
-import { filterClips, select, SORTS, titleOf, type Sort } from './lib/view'
+import { EVERYTHING, filterClips, select, SORTS, titleOf, type Mix, type Sort } from './lib/view'
 
 export function App() {
   const { library, metaOf, updateMeta, markSeen } = useLibrary()
@@ -59,6 +60,7 @@ export function App() {
     /** Random mode: the playlist is shuffled and starts over after its end. */
     shuffle?: boolean
   }>()
+  const [mix, setMix] = useState<Mix>(EVERYTHING)
   const [selection, setSelection] = useState<string[]>([])
   const [anchor, setAnchor] = useState<string>()
   const [menu, setMenu] = useState<{ ids: string[]; playlist: string[]; x: number; y: number }>()
@@ -214,8 +216,8 @@ export function App() {
     [toggleFavorite, markSeen]
   )
 
-  const startShuffle = (): void => {
-    const ids = shuffle([...byId.keys()])
+  const startShuffle = (pool: string[]): void => {
+    const ids = shuffle(pool)
     if (ids.length) setPlaying({ id: ids[0], playlist: ids, shuffle: true, autostart: true })
   }
 
@@ -261,7 +263,7 @@ export function App() {
       showPage(event.key === '1' ? 'home' : 'clips')
     } else if (event.ctrlKey && event.key === '3') {
       event.preventDefault()
-      startShuffle()
+      showPage('shuffle')
     } else if (event.ctrlKey && event.key === ',') {
       event.preventDefault()
       setSettings(true)
@@ -292,16 +294,11 @@ export function App() {
   return (
     <>
       <div className="app" inert={!!current}>
-        <Dock
-          page={page}
-          onPage={showPage}
-          onSettings={() => setSettings(true)}
-          onShuffle={library?.clips.length ? startShuffle : undefined}
-        />
+        <Dock page={page} onPage={showPage} onSettings={() => setSettings(true)} />
         <main>
           <header className="toolbar">
-            {page === 'home' ? (
-              <h1>Home</h1>
+            {page !== 'clips' ? (
+              <h1>{page === 'home' ? 'Home' : 'Zufall'}</h1>
             ) : selected.size > 0 ? (
               <div className="selection" role="toolbar" aria-label="Auswahl">
                 <strong>{selected.size} ausgewählt</strong>
@@ -390,6 +387,16 @@ export function App() {
                 media={library.media}
                 metaOf={metaOf}
                 actions={homeActions}
+              />
+            </div>
+          ) : page === 'shuffle' && library.clips.length ? (
+            <div className={library.missing.length ? 'home' : 'home under'}>
+              <Shuffle
+                clips={library.clips}
+                mix={mix}
+                onChange={setMix}
+                metaOf={metaOf}
+                onStart={startShuffle}
               />
             </div>
           ) : page === 'clips' && clips.length ? (

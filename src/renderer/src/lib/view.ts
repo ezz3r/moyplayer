@@ -53,6 +53,34 @@ export function filterClips(clips: Clip[], filter: Filter): Clip[] {
   return found.sort(compare[sort])
 }
 
+/** What the random mode picks from. */
+export interface Mix {
+  /** Only clips of the last so many days, 0 for all. */
+  days: number
+  favorites: boolean
+  unseen: boolean
+  /** Game names, empty for all games. */
+  games: string[]
+}
+
+export const EVERYTHING: Mix = { days: 0, favorites: false, unseen: false, games: [] }
+
+export function randomPool(
+  clips: Clip[],
+  mix: Mix,
+  metaOf: (id: string) => ClipMeta,
+  now: number
+): Clip[] {
+  const since = mix.days ? now - mix.days * 86_400_000 : 0
+  return clips.filter(
+    (clip) =>
+      clip.mtime >= since &&
+      (!mix.favorites || metaOf(clip.id).favorite) &&
+      (!mix.unseen || isUnseen(metaOf(clip.id))) &&
+      (!mix.games.length || mix.games.includes(gameName(clip.folder)))
+  )
+}
+
 /** How many cards of at least `min` pixels fit side by side. */
 export const columnsFor = (width: number, min: number, gap: number): number =>
   Math.max(1, Math.floor((width + gap) / (min + gap)))

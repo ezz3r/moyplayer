@@ -10,7 +10,8 @@ Clip-Player für OBS-Clips unter Windows. Nimmt selbst nichts auf.
 - **Clips:** alle Videos aus `Videos\Clips` (weitere Ordner in den Einstellungen). Neue Clips
   erscheinen automatisch, jeder Unterordner zählt als Spiel. Filter nach Spiel und Favoriten, Suche,
   Sortierung
-- **Zufall:** spielt alle Clips in gemischter Reihenfolge, mit Zurück und Weiter
+- **Zufall:** Zeitraum (alle, 7 oder 30 Tage), Favoriten, ungesehene und Spiele wählen, dann die
+  Clips in gemischter Reihenfolge abspielen, mit Zurück und Weiter
 - Vorschaubilder, Abspielen beim Überfahren mit der Maus
 - Clips schneiden: Anfang und Ende setzen und als neue Datei speichern. Ohne Neukodieren, deshalb
   schnell und verlustfrei, der Anfang liegt aber auf dem Keyframe davor
@@ -44,7 +45,7 @@ diesen Clip verloren.
 | Esc                       | Zurück                                  |
 | Strg + F, Strg + A        | Suchen, alle auswählen (Übersicht)      |
 | Strg + 1, Strg + 2        | Home, Clips                             |
-| Strg + 3                  | Zufallsmodus                            |
+| Strg + 3                  | Zufall                                  |
 | Strg + Komma              | Einstellungen                           |
 
 ## Windows-Installer bauen

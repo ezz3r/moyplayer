@@ -11,7 +11,7 @@ import { Icon, type IconName } from './Icon'
 import { WeekChart } from './WeekChart'
 
 /** Narrowest card, gap between cards and padding of a section, as in the styles. */
-const MIN_CARD = 260
+const MIN_CARD = 240
 const GAP = 16
 const SECTION_PADDING = 34
 const TOP_GAMES = 6
