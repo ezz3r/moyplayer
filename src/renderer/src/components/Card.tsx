@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, type MouseEvent } from 'react'
 import type { Clip, MediaInfo } from '../../../shared/types'
 import { formatDuration } from '../lib/format'
+import { readPref } from '../lib/usePref'
 import { Icon } from './Icon'
 
 export interface CardActions {
@@ -54,7 +55,8 @@ export const Card = memo(function Card(props: Props) {
         actions.menu(clip.id, event)
       }}
       onPointerEnter={() => {
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+        if (reduced || !readPref('hoverPreview')) return
         timer.current = window.setTimeout(() => setPreview(true), 350)
       }}
       onPointerLeave={stopPreview}

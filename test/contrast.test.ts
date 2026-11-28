@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
+import { ACCENTS } from '../src/renderer/src/lib/prefs'
 
 const css = readFileSync('src/renderer/src/styles.css', 'utf8')
 const tokens = Object.fromEntries(
@@ -42,5 +43,12 @@ test('text on glass stays readable over white content', () => {
     .join('')
   for (const color of ['text', 'muted', 'danger', 'accent']) {
     expect(ratio(color, 'worst'), `--${color}`).toBeGreaterThanOrEqual(4.5)
+  }
+})
+
+test.each(Object.entries(ACCENTS))('accent %s is readable everywhere', (id, { color }) => {
+  tokens[id] = color.slice(1)
+  for (const background of [...backgrounds, 'worst']) {
+    expect(ratio(id, background), `on --${background}`).toBeGreaterThanOrEqual(4.5)
   }
 })

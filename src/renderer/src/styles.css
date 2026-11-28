@@ -149,7 +149,7 @@ dialog,
   color: var(--danger);
 }
 
-input:not([type='range'], [type='checkbox']),
+input:not([type='range'], [type='checkbox'], [type='radio']),
 select {
   min-height: 28px;
   padding: 4px 12px;
@@ -195,7 +195,7 @@ progress {
 
 .app {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-columns: 96px minmax(0, 1fr);
   height: 100vh;
 }
 
@@ -815,18 +815,210 @@ dialog label {
   color: var(--danger);
 }
 
-dialog label.check {
+/* Settings window */
+
+dialog.settings {
+  width: min(780px, calc(100vw - 48px));
+  height: min(580px, calc(100vh - 48px));
+  padding: 0;
+  overflow: hidden;
+}
+
+dialog.settings[open] {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.settings nav {
+  flex: none;
+  padding: 18px 10px;
+  border-right: 1px solid var(--line);
+  background: rgb(0 0 0 / 0.2);
+}
+
+.settings nav h2 {
+  padding: 0 10px 8px;
+}
+
+.settings-tab {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 28px;
-  margin: 16px 0 0;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  text-align: left;
 }
 
-.check input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent);
+.settings-tab:hover {
+  background: var(--tint);
+}
+
+.settings-tab[aria-current] {
+  background: var(--tint-hover);
+  font-weight: 600;
+}
+
+.settings-tab[aria-current] svg {
+  color: var(--accent);
+}
+
+.settings section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 18px 20px 16px;
+}
+
+dialog.settings h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  padding-right: 6px;
+  overflow-y: auto;
+}
+
+.settings-body h4 {
+  margin: 14px 0 4px;
+  font-size: 13px;
+}
+
+.settings .dialog-actions {
+  margin-top: 12px;
+}
+
+dialog label.row,
+fieldset.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 46px;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.row small {
+  display: block;
+  max-width: 44ch;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.row select {
+  flex: none;
+  min-width: 140px;
+}
+
+.row .volume {
+  flex: none;
+  width: 180px;
+}
+
+input[role='switch'] {
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--track);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+input[role='switch']::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  transition: transform 0.2s;
+}
+
+input[role='switch']:checked {
+  background: var(--accent);
+}
+
+input[role='switch']:checked::before {
+  background: var(--bg);
+  transform: translateX(18px);
+}
+
+.swatches {
+  display: flex;
+  gap: 10px;
+}
+
+.swatches input {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.swatches input:checked {
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 5px var(--text);
+}
+
+.storage {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  margin: 6px 0 12px;
+}
+
+.storage dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.version {
+  margin-top: 16px;
+  font-size: 11px;
+}
+
+.shortcuts div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 34px;
+  border-bottom: 1px solid var(--line);
+}
+
+kbd {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--tint);
+  font: inherit;
+  font-size: 11px;
+  text-align: right;
 }
 
 .toast {

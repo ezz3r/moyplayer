@@ -125,4 +125,17 @@ export function startLibrary(getWindow: () => BrowserWindow | undefined): void {
     if (clip) await shell.openPath(clip.path)
   })
   registerFileActions(find, media, refresh)
+
+  ipcMain.handle('storage:info', async () => ({
+    version: app.getVersion(),
+    cacheBytes: await media.size()
+  }))
+  ipcMain.handle('storage:rebuild', async () => {
+    await media.clear()
+    library = { ...library, media: {} }
+    await refresh()
+    // Resolve only when the new posters exist, so the button and the size shown are true.
+    await Promise.allSettled(library.clips.map((clip) => media.request(clip)))
+  })
+  ipcMain.handle('storage:open', async () => void (await shell.openPath(userData)))
 }

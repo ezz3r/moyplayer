@@ -3,6 +3,7 @@ import type { Clip, ClipMeta, MediaRecord } from '../../../shared/types'
 import { formatDate, formatSize, formatTotal } from '../lib/format'
 import { gameName, type Game } from '../lib/games'
 import { summarize } from '../lib/stats'
+import { usePref } from '../lib/usePref'
 import { titleOf } from '../lib/view'
 import { Card, type CardActions } from './Card'
 import { WeekChart } from './WeekChart'
@@ -114,7 +115,8 @@ export function Home({ clips, media, metaOf, actions }: Props) {
   const summary = useMemo(() => summarize(clips, media, now), [clips, media, now])
   // The library is sorted newest first.
   const newest = useMemo(() => clips.slice(0, NEWEST), [clips])
-  const started = clips.filter((c) => metaOf(c.id).position).slice(0, CONTINUE)
+  const [resume] = usePref('resume')
+  const started = resume ? clips.filter((c) => metaOf(c.id).position).slice(0, CONTINUE) : []
   const favorites = clips.filter((c) => metaOf(c.id).favorite).length
   const top = [...summary.games].sort((a, b) => b.count - a.count).slice(0, TOP_GAMES)
   const recent = [...summary.games].sort((a, b) => b.latest.mtime - a.latest.mtime)

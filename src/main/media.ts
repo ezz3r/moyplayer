@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import ffmpegStatic from 'ffmpeg-static'
@@ -41,6 +41,7 @@ export class MediaService {
   private remuxQueue = new Queue(1)
   private cache = new Map<string, MediaInfo>()
   private failed = new Set<string>()
+  private generation = 0
 
   constructor(private dir: string) {}
 
@@ -73,6 +74,32 @@ export class MediaService {
     return rm(join(this.dir, 'remux'), { recursive: true, force: true })
   }
 
+  /** Bytes used by all cached files. */
+  async size(): Promise<number> {
+    const entries = await readdir(this.dir, { recursive: true, withFileTypes: true }).catch(
+      () => []
+    )
+    const sizes = await Promise.all(
+      entries
+        .filter((entry) => entry.isFile())
+        .map((entry) =>
+          stat(join(entry.parentPath, entry.name)).then(
+            (info) => info.size,
+            () => 0
+          )
+        )
+    )
+    return sizes.reduce((sum, size) => sum + size, 0)
+  }
+
+  /** Deletes all cached files, so posters and info get created again. */
+  async clear(): Promise<void> {
+    this.generation++
+    this.cache.clear()
+    this.failed.clear()
+    await rm(this.dir, { recursive: true, force: true, maxRetries: 3 })
+  }
+
   request(clip: Clip, urgent = false): Promise<MediaInfo> {
     const key = this.key(clip)
     const cached = this.cache.get(key)
@@ -82,6 +109,7 @@ export class MediaService {
   }
 
   private async load(clip: Clip, key: string): Promise<MediaInfo> {
+    const generation = this.generation
     const infoPath = join(this.dir, `${key}.json`)
     const poster = this.posterPath(clip)
     if (existsSync(poster)) {
@@ -114,7 +142,8 @@ export class MediaService {
       }
     }
     await rm(temp, { force: true })
-    this.failed.add(key)
+    // A job the cache was cleared under fails for that reason only and may be retried.
+    if (generation === this.generation) this.failed.add(key)
     throw new Error(log.trim().split('\n').at(-1) || 'ffmpeg failed')
   }
 }

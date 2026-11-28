@@ -1,19 +1,29 @@
 import { app, BrowserWindow, Menu, nativeTheme } from 'electron'
 import { release } from 'node:os'
 import { join } from 'node:path'
-import { registerAutostart } from './autostart'
+import { AUTOSTART_FLAG, registerAutostart } from './autostart'
+import { setupBackground } from './background'
 import { startLibrary } from './ipc'
 import { supportsMica } from './material'
 import { registerClipScheme } from './protocol'
 import { rememberWindow } from './window-state'
 
 let win: BrowserWindow | undefined
+let background: ReturnType<typeof setupBackground> | undefined
 
-function createWindow(): void {
+function showWindow(): void {
+  if (!win) return createWindow()
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+}
+
+function createWindow(hidden = false): void {
   const state = rememberWindow()
   const mica = supportsMica(process.platform, release())
   win = new BrowserWindow({
     ...state.bounds,
+    show: !hidden,
     minWidth: 900,
     minHeight: 560,
     backgroundColor: mica ? '#00000000' : '#1e1e1e',
@@ -26,6 +36,7 @@ function createWindow(): void {
   })
 
   state.track(win)
+  background?.track(win)
   win.on('closed', () => (win = undefined))
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event) => event.preventDefault())
@@ -40,8 +51,7 @@ function createWindow(): void {
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
   app.on('second-instance', () => {
-    if (win?.isMinimized()) win.restore()
-    win?.focus()
+    if (app.isReady()) showWindow()
   })
   registerClipScheme()
   app.whenReady().then(() => {
@@ -50,7 +60,9 @@ else {
     nativeTheme.themeSource = 'dark'
     registerAutostart()
     startLibrary(() => win)
-    createWindow()
+    background = setupBackground(showWindow)
+    // Started by Windows with background mode on: only the tray icon appears.
+    createWindow(background.active() && process.argv.includes(AUTOSTART_FLAG))
   })
   app.on('window-all-closed', () => app.quit())
 }

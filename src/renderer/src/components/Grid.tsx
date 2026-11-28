@@ -3,10 +3,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Clip, ClipMeta, MediaRecord } from '../../../shared/types'
 import { formatDate, formatTime } from '../lib/format'
 import { gameName } from '../lib/games'
+import { CARD_SIZES } from '../lib/prefs'
+import { usePref } from '../lib/usePref'
 import { buildRows, titleOf } from '../lib/view'
 import { Card, type CardActions } from './Card'
 
-const MIN_CARD = 264
 const GAP = 20
 const PADDING = 20
 const CARD_TEXT = 48
@@ -39,7 +40,9 @@ export function Grid(props: Props) {
     return () => observer.disconnect()
   }, [])
 
-  const columns = Math.max(1, Math.floor((width + GAP) / (MIN_CARD + GAP)))
+  const [size] = usePref('cardSize')
+  const minCard = CARD_SIZES[size as keyof typeof CARD_SIZES].width
+  const columns = Math.max(1, Math.floor((width + GAP) / (minCard + GAP)))
   const cardWidth = (width - GAP * (columns - 1)) / columns
   const rowHeight = Math.round((cardWidth * 9) / 16) + CARD_TEXT + GAP
   const rows = useMemo(() => buildRows(clips, columns, byDay), [clips, columns, byDay])

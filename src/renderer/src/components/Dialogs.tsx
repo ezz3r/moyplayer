@@ -4,7 +4,8 @@ import type { Clip, ClipMeta } from '../../../shared/types'
 import { defaultTitle } from '../lib/games'
 
 /** Native modal dialog: focus trap and Escape come with it. */
-export function Modal({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+export function Modal(props: { onClose: () => void; className?: string; children: ReactNode }) {
+  const { onClose, className, children } = props
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (!dialog.current!.open) dialog.current!.showModal()
@@ -12,7 +13,7 @@ export function Modal({ onClose, children }: { onClose: () => void; children: Re
     dialog.current!.querySelector<HTMLElement>('[data-default]')?.focus()
   }, [])
   return (
-    <dialog ref={dialog} onClose={onClose}>
+    <dialog ref={dialog} className={className} onClose={onClose}>
       {children}
     </dialog>
   )

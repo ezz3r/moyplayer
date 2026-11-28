@@ -4,12 +4,16 @@ Clip-Player für OBS-Clips unter Windows. Nimmt selbst nichts auf.
 
 ## Funktionen
 
-- Zeigt alle Videos aus `Videos\Clips` (weitere Ordner in den Einstellungen). Neue Clips erscheinen
-  automatisch, Unterordner werden zu Spielen/Kategorien.
-- Vorschaubilder, Abspielen beim Überfahren mit der Maus, Gruppierung nach Tag
-- Suche, Sortierung, Favoriten, eigene Titel, Tags
-- Mehrfachauswahl (Strg/Umschalt + Klick), Löschen in den Papierkorb, Datei oder Pfad kopieren,
-  Clips per Drag and drop zum Beispiel nach Discord ziehen, im Explorer zeigen
+- **Home:** Übersicht mit Kennzahlen, neuesten und angefangenen Clips, Clips pro Woche, Spielen mit
+  den meisten Clips und einem Zufallsknopf
+- **Clips:** alle Videos aus `Videos\Clips` (weitere Ordner in den Einstellungen). Neue Clips
+  erscheinen automatisch, jeder Unterordner zählt als Spiel. Filter nach Spiel und Favoriten, Suche,
+  Sortierung
+- Vorschaubilder, Abspielen beim Überfahren mit der Maus
+- Favoriten, eigene Titel, Tags, Mehrfachauswahl (Strg/Umschalt + Klick), Löschen in den Papierkorb,
+  Datei oder Pfad kopieren, Drag and drop zum Beispiel nach Discord, im Explorer zeigen
+- **Einstellungen:** Startseite, Autostart, Weiterlaufen im Hintergrund, Akzentfarbe, Kartengröße,
+  Wiedergabe, Clip-Ordner und Speicher
 
 Titel, Favoriten und Tags liegen in `%APPDATA%\MoyPlayer`. Die Videodateien werden nie verändert.
 Sie hängen am Dateipfad: Wird eine Datei außerhalb der App verschoben oder umbenannt, gehen sie für
@@ -20,7 +24,7 @@ diesen Clip verloren.
 | Taste                     | Aktion                                  |
 | ------------------------- | --------------------------------------- |
 | Leertaste, K              | Abspielen / Pause                       |
-| Links / Rechts            | 5 Sekunden zurück / vor                 |
+| Links / Rechts            | Zurück / vor (3, 5 oder 10 Sekunden)    |
 | J / L                     | 10 Sekunden zurück / vor                |
 | Komma / Punkt             | Ein Bild zurück / vor                   |
 | Umschalt + Links / Rechts | Vorheriger / nächster Clip (auch P / N) |
@@ -30,7 +34,8 @@ diesen Clip verloren.
 | S / F2 / Entf             | Favorit / Titel und Tags / Löschen      |
 | Esc                       | Zurück                                  |
 | Strg + F, Strg + A        | Suchen, alle auswählen (Übersicht)      |
-| Strg + B, Strg + Komma    | Seitenleiste, Einstellungen (Übersicht) |
+| Strg + 1, Strg + 2        | Home, Clips                             |
+| Strg + Komma              | Einstellungen                           |
 
 ## Windows-Installer bauen
 

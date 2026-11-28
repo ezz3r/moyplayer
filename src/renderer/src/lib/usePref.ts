@@ -1,18 +1,23 @@
-import { useState } from 'react'
+import { useSyncExternalStore } from 'react'
+import { parsePref, type Prefs } from './prefs'
 
-/** A per-user UI preference, remembered in localStorage. */
-export function usePref<T extends string | number | boolean>(key: string, fallback: T) {
-  const [value, setValue] = useState<T>(() => {
-    try {
-      const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
-      return typeof stored === typeof fallback ? (stored as T) : fallback
-    } catch {
-      return fallback
-    }
-  })
-  const set = (next: T): void => {
-    setValue(next)
+const listeners = new Set<() => void>()
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+
+/** For event handlers that only need the value at that moment. */
+export const readPref = <K extends keyof Prefs>(key: K): Prefs[K] =>
+  parsePref(key, localStorage.getItem(key))
+
+/** A per-user preference in localStorage. All users of a key see a change at once. */
+export function usePref<K extends keyof Prefs>(key: K) {
+  const value = useSyncExternalStore(subscribe, () => readPref(key))
+  const set = (next: Prefs[K]): void => {
     localStorage.setItem(key, JSON.stringify(next))
+    listeners.forEach((listener) => listener())
   }
   return [value, set] as const
 }

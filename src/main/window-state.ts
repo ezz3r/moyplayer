@@ -17,9 +17,16 @@ export function rememberWindow() {
     // A window from a monitor that is gone opens centered with the default size.
     bounds: bounds && visibleOn(bounds, areas) ? bounds : { width: 1280, height: 800 },
     track(win: BrowserWindow): void {
-      if (maximized) win.maximize()
+      // Maximizing shows a window, so a window that starts hidden waits until it is shown.
+      let waiting = !!maximized && !win.isVisible()
+      if (waiting) {
+        win.once('show', () => {
+          waiting = false
+          win.maximize()
+        })
+      } else if (maximized) win.maximize()
       win.on('close', () => {
-        store.data = { bounds: win.getNormalBounds(), maximized: win.isMaximized() }
+        store.data = { bounds: win.getNormalBounds(), maximized: waiting || win.isMaximized() }
         store.save()
       })
     }

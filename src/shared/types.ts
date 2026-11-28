@@ -37,6 +37,11 @@ export interface Library {
   meta: Record<string, ClipMeta>
 }
 
+export interface StorageInfo {
+  version: string
+  cacheBytes: number
+}
+
 export interface Api {
   getLibrary(): Promise<Library>
   onLibrary(listener: (library: Library) => void): () => void
@@ -57,4 +62,11 @@ export interface Api {
   /** null where autostart is not available (development or not Windows/macOS). */
   getAutostart(): Promise<boolean | null>
   setAutostart(enabled: boolean): Promise<void>
+  /** Whether closing the window keeps the app running in the notification area. */
+  getBackground(): Promise<boolean>
+  setBackground(enabled: boolean): Promise<void>
+  onHidden(listener: () => void): () => void
+  storageInfo(): Promise<StorageInfo>
+  rebuildThumbnails(): Promise<void>
+  openDataFolder(): Promise<void>
 }

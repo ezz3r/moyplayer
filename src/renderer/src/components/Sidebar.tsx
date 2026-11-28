@@ -29,7 +29,7 @@ export function Sidebar({ page, onPage, onSettings }: Props) {
         {item('home', 'Home', 'Strg+1', () => onPage('home'), page === 'home')}
         {item('film', 'Clips', 'Strg+2', () => onPage('clips'), page === 'clips')}
       </nav>
-      {item('settings', 'Optionen', 'Strg+Komma', onSettings)}
+      {item('settings', 'Einstellungen', 'Strg+Komma', onSettings)}
     </aside>
   )
 }

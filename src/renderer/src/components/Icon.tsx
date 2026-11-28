@@ -25,6 +25,9 @@ const PATHS = {
   settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
   home: 'M4 11l8-7 8 7M6 10v10h12V10',
   chevron: 'M6 9l6 6 6-6',
+  palette:
+    'M12 3a9 9 0 100 18c2 0 2-2 1-3s0-3 2-3h3c2 0 3-1 3-3 0-5-4-9-9-9zM7 11v.01M10 7v.01M15 7v.01',
+  keyboard: 'M3 6h18v12H3zM7 10v.01M11 10v.01M15 10v.01M17 14H7',
   shuffle: 'M4 7h3l10 10h3M17 4l3 3-3 3M4 17h3l3-3M14 10l3-3h3M17 14l3 3-3 3'
 }
 

@@ -20,18 +20,21 @@ import { SettingsDialog } from './components/Settings'
 import { Sidebar, type Page } from './components/Sidebar'
 import { listGames } from './lib/games'
 import { useLibrary } from './lib/useLibrary'
-import { usePref } from './lib/usePref'
+import { ACCENTS } from './lib/prefs'
+import { readPref, usePref } from './lib/usePref'
 import { useToast } from './lib/useToast'
 import { filterClips, select, SORTS, titleOf, type Sort } from './lib/view'
 
 export function App() {
   const { library, metaOf, updateMeta } = useLibrary()
-  const [page, setPage] = useState<Page>('home')
+  const [page, setPage] = useState<Page>(() => readPref('startPage') as Page)
   const [game, setGame] = useState('')
   const [favorites, setFavorites] = useState(false)
   const [query, setQuery] = useState('')
-  const [sort, setSort] = usePref<string>('sort', 'newest')
-  const order: Sort = sort in SORTS ? (sort as Sort) : 'newest'
+  const [sort, setSort] = usePref('sort')
+  const [groupByDay] = usePref('groupByDay')
+  const [accent] = usePref('accent')
+  const order = sort as Sort
   const search = useDeferredValue(query)
   const clips = useMemo(
     () =>
@@ -47,7 +50,7 @@ export function App() {
   )
 
   // The playlist is fixed when the player opens, so it does not jump while watching.
-  const [playing, setPlaying] = useState<{ id: string; playlist: string[] }>()
+  const [playing, setPlaying] = useState<{ id: string; playlist: string[]; autostart?: boolean }>()
   const [selection, setSelection] = useState<string[]>([])
   const [anchor, setAnchor] = useState<string>()
   const [menu, setMenu] = useState<{ ids: string[]; playlist: string[]; x: number; y: number }>()
@@ -67,8 +70,8 @@ export function App() {
   const current = playing && byId.get(playing.id)
   const playlist = playing?.playlist.filter((id) => byId.has(id)) ?? []
   const index = current ? playlist.indexOf(current.id) : -1
-  const goTo = (id: string | undefined) =>
-    id && index >= 0 ? () => setPlaying({ id, playlist }) : undefined
+  const goTo = (id: string | undefined, autostart = false) =>
+    id && index >= 0 ? () => setPlaying({ id, playlist, autostart }) : undefined
 
   // Changing a filter ends the selection, so it never refers to clips that left the screen.
   const filter = (next: { game?: string; favorites?: boolean }): void => {
@@ -116,6 +119,11 @@ export function App() {
     setSelection([])
     const failed = await window.api.trash(ids)
     if (failed.length) setToast(`Nicht gelöscht: ${failed.join(', ')}. Ist die Datei geöffnet?`)
+  }
+
+  const requestDelete = (ids: string[]): void => {
+    if (readPref('confirmDelete')) setDeleting(ids)
+    else remove(ids)
   }
 
   const actions: CardActions = useMemo(() => {
@@ -188,7 +196,7 @@ export function App() {
         label: 'Im Explorer zeigen',
         run: () => window.api.showInFolder(single)
       },
-      { icon: 'trash', label: 'Löschen', run: () => setDeleting(ids), danger: true }
+      { icon: 'trash', label: 'Löschen', run: () => requestDelete(ids), danger: true }
     ]
     return items.filter((item) => item !== false)
   }
@@ -214,8 +222,13 @@ export function App() {
     else if (event.ctrlKey && event.key.toLowerCase() === 'a') {
       event.preventDefault()
       setSelection(clips.map((c) => c.id))
-    } else if (event.key === 'Delete' && selected.size) setDeleting([...selected])
+    } else if (event.key === 'Delete' && selected.size) requestDelete([...selected])
   })
+
+  useEffect(() => {
+    const { color } = ACCENTS[accent as keyof typeof ACCENTS]
+    document.documentElement.style.setProperty('--accent', color)
+  }, [accent])
 
   useEffect(() => {
     const listener = (event: KeyboardEvent): void => onKey(event)
@@ -336,7 +349,7 @@ export function App() {
             <Grid
               clips={clips}
               media={library.media}
-              byDay={order === 'newest' || order === 'oldest'}
+              byDay={groupByDay && (order === 'newest' || order === 'oldest')}
               viewKey={`${game} ${favorites} ${search} ${order}`}
               metaOf={metaOf}
               selected={selected}
@@ -392,9 +405,11 @@ export function App() {
           actions={menuItems([current.id]).filter((item) => item.icon !== 'play')}
           onFavorite={() => toggleFavorite([current.id])}
           onEdit={() => setEditing(current.id)}
-          onDelete={() => setDeleting([current.id])}
+          onDelete={() => requestDelete([current.id])}
           onPrevious={goTo(playlist[index - 1])}
           onNext={goTo(playlist[index + 1])}
+          onAutoNext={goTo(playlist[index + 1], true)}
+          autostart={!!playing?.autostart}
           onClose={() => setPlaying(undefined)}
         />
       )}
@@ -426,6 +441,7 @@ export function App() {
         <SettingsDialog
           folders={library.folders}
           missing={library.missing}
+          clips={library.clips}
           onClose={() => setSettings(false)}
         />
       )}

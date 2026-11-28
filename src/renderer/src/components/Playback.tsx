@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Clip, ClipMeta, MediaInfo } from '../../../shared/types'
 import { resumePosition, SPEEDS, stepSpeed } from '../lib/playback'
-import { usePref } from '../lib/usePref'
+import { readPref, usePref } from '../lib/usePref'
 import { Icon, type IconName } from './Icon'
 import { SeekBar } from './SeekBar'
 
@@ -12,6 +12,9 @@ export interface PlaybackProps {
   onMeta: (id: string, patch: ClipMeta) => void
   onPrevious: (() => void) | undefined
   onNext: (() => void) | undefined
+  /** Like onNext, but the next clip starts playing even if clips normally open paused. */
+  onAutoNext: (() => void) | undefined
+  autostart: boolean
   onClose: () => void
   onFullscreen: () => void
   onFavorite: () => void
@@ -44,19 +47,22 @@ function Control({ icon, label, action, pressed }: ControlProps) {
 /** Video and controls of one clip. Mounted once per clip. */
 export function Playback(props: PlaybackProps) {
   const { clip, media, meta, onMeta, onPrevious, onNext, onClose, onFullscreen } = props
-  const { onFavorite, onEdit, onDelete } = props
+  const { onFavorite, onEdit, onDelete, onAutoNext, autostart } = props
   const original = `clip://video/${clip.id}?v=${clip.mtime}`
   const video = useRef<HTMLVideoElement>(null)
   const [src, setSrc] = useState(original)
   const [problem, setProblem] = useState<'converting' | 'unplayable'>()
   const [playing, setPlaying] = useState(false)
   const [duration, setDuration] = useState(media?.duration ?? 0)
-  const [volume, setVolume] = usePref<number>('volume', 1)
-  const [muted, setMuted] = usePref<boolean>('muted', false)
-  const [loop, setLoop] = usePref<boolean>('loop', false)
-  const [autoplay, setAutoplay] = usePref<boolean>('autoplayNext', false)
-  const [speed, setSpeed] = useState(1)
-  const [resumeAt] = useState(meta.position ?? 0)
+  const [volume, setVolume] = usePref('volume')
+  const [muted, setMuted] = usePref('muted')
+  const [loop, setLoop] = usePref('loop')
+  const [autoNext, setAutoNext] = usePref('autoplayNext')
+  const [skipSeconds] = usePref('skipSeconds')
+  const [resume] = usePref('resume')
+  const [speed, setSpeed] = useState(() => readPref('speed'))
+  const [resumeAt] = useState(() => (readPref('resume') ? (meta.position ?? 0) : 0))
+  const [autoStart] = useState(() => autostart || readPref('autoplay'))
 
   useEffect(() => {
     const element = video.current!
@@ -67,7 +73,7 @@ export function Playback(props: PlaybackProps) {
   }, [volume, muted, loop, speed, src])
 
   const savePosition = (element: HTMLVideoElement): void => {
-    if (!element.duration) return
+    if (!resume || !element.duration) return
     onMeta(clip.id, { position: resumePosition(element.currentTime, element.duration) })
   }
   const saveOnExit = useEffectEvent(savePosition)
@@ -122,8 +128,8 @@ export function Playback(props: PlaybackProps) {
       k: toggle,
       j: () => skip(-10),
       l: () => skip(10),
-      ArrowLeft: event.shiftKey ? onPrevious : () => skip(-5),
-      ArrowRight: event.shiftKey ? onNext : () => skip(5),
+      ArrowLeft: event.shiftKey ? onPrevious : () => skip(-skipSeconds),
+      ArrowRight: event.shiftKey ? onNext : () => skip(skipSeconds),
       ArrowUp: () => changeVolume(volume + 0.05),
       ArrowDown: () => changeVolume(volume - 0.05),
       p: onPrevious,
@@ -146,6 +152,9 @@ export function Playback(props: PlaybackProps) {
     action()
   })
 
+  // Nobody should hear a clip from a window that was closed to the tray.
+  useEffect(() => window.api.onHidden(() => video.current?.pause()), [])
+
   useEffect(() => {
     const listener = (event: KeyboardEvent): void => onKey(event)
     window.addEventListener('keydown', listener)
@@ -158,7 +167,7 @@ export function Playback(props: PlaybackProps) {
         <video
           ref={video}
           src={src}
-          autoPlay
+          autoPlay={autoStart}
           onClick={toggle}
           onDoubleClick={onFullscreen}
           onPlay={() => setPlaying(true)}
@@ -172,7 +181,7 @@ export function Playback(props: PlaybackProps) {
             element.playbackRate = speed
             element.currentTime = resumePosition(resumeAt, element.duration)
           }}
-          onEnded={() => autoplay && onNext?.()}
+          onEnded={() => autoNext && onAutoNext?.()}
           onError={fail}
         />
         {problem && (
@@ -251,8 +260,8 @@ export function Playback(props: PlaybackProps) {
           <Control
             icon="autoplay"
             label="Nächsten Clip automatisch"
-            action={() => setAutoplay(!autoplay)}
-            pressed={autoplay}
+            action={() => setAutoNext(!autoNext)}
+            pressed={autoNext}
           />
           <Control icon="fullscreen" label="Vollbild (F)" action={onFullscreen} />
         </div>

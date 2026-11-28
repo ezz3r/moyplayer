@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDate, formatSize, formatTime } from '../lib/format'
 import { gameName } from '../lib/games'
+import { readPref } from '../lib/usePref'
 import type { MenuItem } from './ContextMenu'
 import { Icon } from './Icon'
 import { Playback, type PlaybackProps } from './Playback'
@@ -20,6 +21,7 @@ export function Player({ title, position, actions, ...playback }: Props) {
 
   useEffect(() => {
     root.current!.focus()
+    if (readPref('openFullscreen')) root.current!.requestFullscreen().catch(() => {})
     timer.current = window.setTimeout(() => setIdle(true), 2500)
     return () => {
       clearTimeout(timer.current)

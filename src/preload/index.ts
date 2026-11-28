@@ -22,7 +22,13 @@ const api: Api = {
   copyFiles: (ids) => ipcRenderer.invoke('clips:copy-files', ids),
   startDrag: (ids) => ipcRenderer.send('clips:drag', ids),
   getAutostart: () => ipcRenderer.invoke('autostart:get'),
-  setAutostart: (enabled) => ipcRenderer.invoke('autostart:set', enabled)
+  setAutostart: (enabled) => ipcRenderer.invoke('autostart:set', enabled),
+  getBackground: () => ipcRenderer.invoke('background:get'),
+  setBackground: (enabled) => ipcRenderer.invoke('background:set', enabled),
+  onHidden: (listener) => subscribe('window:hidden', listener),
+  storageInfo: () => ipcRenderer.invoke('storage:info'),
+  rebuildThumbnails: () => ipcRenderer.invoke('storage:rebuild'),
+  openDataFolder: () => ipcRenderer.invoke('storage:open')
 }
 
 contextBridge.exposeInMainWorld('api', api)
