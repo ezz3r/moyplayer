@@ -200,7 +200,6 @@ export function App() {
   const homeActions: HomeActions = useMemo(
     () => ({
       play: (id, playlist) => setPlaying({ id, playlist }),
-      favorite: (id) => toggleFavorite([id]),
       menu: (id, playlist, event) =>
         setMenu({ ids: [id], playlist, x: event.clientX, y: event.clientY }),
       drag: (id) => window.api.startDrag([id]),
@@ -213,7 +212,7 @@ export function App() {
         setPage('clips')
       }
     }),
-    [toggleFavorite, markSeen]
+    [markSeen]
   )
 
   const startShuffle = (pool: string[]): void => {

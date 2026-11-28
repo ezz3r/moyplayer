@@ -1,26 +1,20 @@
-import { useMemo, useState, type MouseEvent, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { Clip, ClipMeta, MediaRecord } from '../../../shared/types'
-import { formatDate, formatSize, formatTotal } from '../lib/format'
-import { gameName, type Game } from '../lib/games'
+import { formatSize, formatTotal } from '../lib/format'
+import { type Game } from '../lib/games'
 import { summarize } from '../lib/stats'
 import { usePref } from '../lib/usePref'
-import { useWidth } from '../lib/useWidth'
-import { columnsFor, isUnseen, titleOf } from '../lib/view'
-import { Card, type CardActions } from './Card'
+import { isUnseen } from '../lib/view'
+import { ClipList, type ClipListActions } from './ClipList'
+import { Cover } from './Cover'
 import { Icon, type IconName } from './Icon'
 import { WeekChart } from './WeekChart'
 
-/** Narrowest card, gap between cards and padding of a section, as in the styles. */
-const MIN_CARD = 240
-const GAP = 16
-const SECTION_PADDING = 32
+/** Most rows a list on this page has. */
+const ROWS = 6
 const TOP_GAMES = 6
 
-export interface HomeActions {
-  play: (id: string, playlist: string[]) => void
-  favorite: (id: string) => void
-  menu: (id: string, playlist: string[], event: MouseEvent) => void
-  drag: (id: string) => void
+export interface HomeActions extends ClipListActions {
   markSeen: (ids: string[]) => void
   /** Opens the clips page with a filter. */
   show: (filter: { game?: string; favorites?: boolean }) => void
@@ -57,38 +51,6 @@ interface StatProps {
   onClick?: () => void
 }
 
-function Shelf({ clips, media, metaOf, actions, columns }: Props & { columns: number }) {
-  const cards = useMemo<CardActions>(() => {
-    const ids = clips.map((c) => c.id)
-    return {
-      click: (id) => actions.play(id, ids),
-      select: () => {},
-      favorite: actions.favorite,
-      menu: (id, event) => actions.menu(id, ids, event),
-      drag: actions.drag
-    }
-  }, [clips, actions])
-
-  return (
-    <div className="shelf" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-      {clips.map((clip) => (
-        <Card
-          key={clip.id}
-          clip={clip}
-          media={media[clip.id]}
-          date={formatDate(clip.mtime)}
-          title={titleOf(clip, metaOf(clip.id))}
-          game={gameName(clip.folder)}
-          favorite={!!metaOf(clip.id).favorite}
-          selected={false}
-          selecting={false}
-          actions={cards}
-        />
-      ))}
-    </div>
-  )
-}
-
 interface SectionProps {
   icon: IconName
   title: string
@@ -118,20 +80,10 @@ interface GameRowProps {
 }
 
 function GameRow({ game, max, onClick }: GameRowProps) {
-  const [failed, setFailed] = useState(false)
   return (
     <li>
       <button onClick={onClick}>
-        <span className="game-cover">
-          {!failed && (
-            <img
-              src={`clip://thumb/${game.latest.id}?v=${game.latest.mtime}`}
-              alt=""
-              draggable={false}
-              onError={() => setFailed(true)}
-            />
-          )}
-        </span>
+        <Cover clip={game.latest} />
         <span className="top-name">{game.name}</span>
         <span className="top-count">{game.count}</span>
         <span className="top-track">
@@ -149,87 +101,101 @@ export function Home({ clips, media, metaOf, actions }: Props) {
   const [allGames, setAllGames] = useState(false)
   const summary = useMemo(() => summarize(clips, media, now), [clips, media, now])
   const [resume] = usePref('resume')
-  const [main, width] = useWidth<HTMLDivElement>()
-  const columns = columnsFor(width - SECTION_PADDING, MIN_CARD, GAP)
   // The library is sorted newest first.
-  const newest = clips.slice(0, columns * 2)
-  const started = resume ? clips.filter((c) => metaOf(c.id).position).slice(0, columns) : []
+  const newest = clips.slice(0, ROWS)
+  const started = resume ? clips.filter((c) => metaOf(c.id).position).slice(0, ROWS) : []
   const unseen = clips.filter((c) => isUnseen(metaOf(c.id)))
-  // What is already shown at the top is not repeated further down.
-  const fresh = unseen.filter((c) => !newest.includes(c)).slice(0, columns)
+  // What the newest list already shows is not repeated.
+  const fresh = unseen.filter((c) => !newest.includes(c)).slice(0, ROWS)
+  const watched = (clip: Clip): number => {
+    const duration = media[clip.id]?.duration
+    return duration ? (metaOf(clip.id).position ?? 0) / duration : 0
+  }
   const favorites = clips.filter((c) => metaOf(c.id).favorite)
   const games = [...summary.games].sort((a, b) => b.count - a.count)
   const thisWeek = summary.weeks.at(-1)!.count
   const pending = summary.clips - summary.measured
-  const shelf = { media, metaOf, actions, columns }
 
   return (
     <div className="home-body">
-      <div className="home-main" ref={main}>
-        <Section
-          icon="film"
-          title="Neueste Clips"
-          action={
-            <button className="button" onClick={() => actions.show({})}>
-              Alle anzeigen
-            </button>
-          }
-        >
-          <Shelf clips={newest} {...shelf} />
-        </Section>
-
-        {started.length > 0 && (
-          <Section icon="play" title="Weiterschauen">
-            <Shelf clips={started} {...shelf} />
-          </Section>
-        )}
-
-        {unseen.length > 0 && (
+      <div className="home-main">
+        <div className="home-lists">
           <Section
-            icon="eye"
-            title={`Ungesehen (${unseen.length})`}
+            icon="film"
+            title="Neueste Clips"
             action={
-              <div className="button-row">
-                <button
-                  className="button primary"
-                  title="Alle ungesehenen Clips nacheinander, der älteste zuerst"
-                  onClick={() => {
-                    const ids = unseen.map((c) => c.id).reverse()
-                    actions.play(ids[0], ids)
-                  }}
-                >
-                  <Icon name="play" size={16} /> Durchsehen
-                </button>
-                <button
-                  className="button"
-                  onClick={() => actions.markSeen(unseen.map((c) => c.id))}
-                >
-                  Alle als gesehen markieren
-                </button>
-              </div>
-            }
-          >
-            {fresh.length ? (
-              <Shelf clips={fresh} {...shelf} />
-            ) : (
-              <p className="muted">Alle ungesehenen Clips stehen oben bei den neuesten.</p>
-            )}
-          </Section>
-        )}
-
-        {favorites.length > 0 && (
-          <Section
-            icon="star"
-            title="Favoriten"
-            action={
-              <button className="button" onClick={() => actions.show({ favorites: true })}>
+              <button className="button" onClick={() => actions.show({})}>
                 Alle anzeigen
               </button>
             }
           >
-            <Shelf clips={favorites.slice(0, columns)} {...shelf} />
+            <ClipList clips={newest} actions={actions} />
           </Section>
-        )}
+
+          <Section icon="play" title="Weiterschauen">
+            {started.length ? (
+              <ClipList clips={started} actions={actions} progress={watched} />
+            ) : (
+              <p className="muted">Noch nichts angefangen.</p>
+            )}
+          </Section>
+
+          <Section
+            icon="eye"
+            title={`Ungesehen (${unseen.length})`}
+            action={
+              unseen.length > 0 && (
+                <div className="button-row">
+                  <button
+                    className="button primary"
+                    title="Alle ungesehenen Clips nacheinander, der älteste zuerst"
+                    onClick={() => {
+                      const ids = unseen.map((c) => c.id).reverse()
+                      actions.play(ids[0], ids)
+                    }}
+                  >
+                    <Icon name="play" size={16} /> Durchsehen
+                  </button>
+                  <button
+                    className="button"
+                    title="Alle als gesehen markieren"
+                    onClick={() => actions.markSeen(unseen.map((c) => c.id))}
+                  >
+                    Alle gesehen
+                  </button>
+                </div>
+              )
+            }
+          >
+            {fresh.length ? (
+              <ClipList clips={fresh} actions={actions} />
+            ) : (
+              <p className="muted">
+                {unseen.length
+                  ? 'Alle ungesehenen Clips stehen bei den neuesten.'
+                  : 'Du hast alles gesehen.'}
+              </p>
+            )}
+          </Section>
+
+          <Section
+            icon="star"
+            title="Favoriten"
+            action={
+              favorites.length > 0 && (
+                <button className="button" onClick={() => actions.show({ favorites: true })}>
+                  Alle anzeigen
+                </button>
+              )
+            }
+          >
+            {favorites.length ? (
+              <ClipList clips={favorites.slice(0, ROWS)} actions={actions} />
+            ) : (
+              <p className="muted">Noch keine Favoriten. Markiere Clips mit dem Stern.</p>
+            )}
+          </Section>
+        </div>
       </div>
 
       <div className="home-side">
@@ -264,7 +230,7 @@ export function Home({ clips, media, metaOf, actions }: Props) {
           <ol className="top-games">
             {(allGames ? games : games.slice(0, TOP_GAMES)).map((game) => (
               <GameRow
-                key={`${game.name} ${game.latest.id}`}
+                key={game.name}
                 game={game}
                 max={games[0].count}
                 onClick={() => actions.show({ game: game.name })}
