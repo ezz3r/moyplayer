@@ -69,9 +69,14 @@ export class MediaService {
     })
   }
 
-  /** Remuxed copies are as big as the clips, so they only live for one session. */
-  clearRemuxed(): Promise<void> {
-    return rm(join(this.dir, 'remux'), { recursive: true, force: true })
+  /** Where "Export to clipboard" puts its files. */
+  exportDir = (): string => join(this.dir, 'export')
+
+  /** Remuxed and exported copies are big, so they only live until the next start. */
+  async clearTemporary(): Promise<void> {
+    for (const name of ['remux', 'export']) {
+      await rm(join(this.dir, name), { recursive: true, force: true })
+    }
   }
 
   /** Bytes used by all cached files. */

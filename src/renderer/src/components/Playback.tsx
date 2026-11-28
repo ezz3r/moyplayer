@@ -23,6 +23,8 @@ export interface PlaybackProps {
   onEdit: () => void
   onDelete: () => void
   onTrim: (section: Section) => Promise<void>
+  /** Without a section the whole clip is exported. */
+  onExport: (section?: Section) => void
 }
 
 interface ControlProps {
@@ -50,7 +52,7 @@ function Control({ icon, label, action, pressed }: ControlProps) {
 /** Video and controls of one clip. Mounted once per clip. */
 export function Playback(props: PlaybackProps) {
   const { clip, media, meta, onMeta, onPrevious, onNext, onClose, onFullscreen } = props
-  const { onFavorite, onEdit, onDelete, onAutoNext, autostart, onTrim } = props
+  const { onFavorite, onEdit, onDelete, onAutoNext, autostart, onTrim, onExport } = props
   const original = `clip://video/${clip.id}?v=${clip.mtime}`
   const video = useRef<HTMLVideoElement>(null)
   const [src, setSrc] = useState(original)
@@ -117,6 +119,10 @@ export function Playback(props: PlaybackProps) {
     const time = video.current!.currentTime
     setSection((old) => moveTrim(old ?? whole, edge, time, duration))
   }
+  const exportSelection = (): void => {
+    const partial = section && (section.start > 0 || section.end < duration)
+    if (!section || isSection(section)) onExport(partial ? section : undefined)
+  }
   async function save(part: Section): Promise<void> {
     setSaving(true)
     await onTrim(part)
@@ -165,6 +171,7 @@ export function Playback(props: PlaybackProps) {
       '+': () => setSpeed(stepSpeed(speed, 1)),
       i: () => mark('start'),
       o: () => mark('end'),
+      e: exportSelection,
       Escape: section ? () => setSection(undefined) : onClose
     }
     const action = actions[event.key.length === 1 ? event.key.toLowerCase() : event.key]
@@ -312,6 +319,7 @@ export function Playback(props: PlaybackProps) {
             action={canCut ? () => setSection(section ? undefined : whole) : undefined}
             pressed={!!section}
           />
+          <Control icon="export" label="Export to clipboard (E)" action={exportSelection} />
           <Control icon="fullscreen" label="Vollbild (F)" action={onFullscreen} />
         </div>
       </div>

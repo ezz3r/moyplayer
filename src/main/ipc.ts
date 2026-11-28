@@ -22,7 +22,7 @@ export function startLibrary(getWindow: () => BrowserWindow | undefined): void {
     clips: {}
   })
   const media = new MediaService(join(userData, 'cache'))
-  const remuxCleared = media.clearRemuxed()
+  const cleared = media.clearTemporary()
   let library: Library = {
     clips: [],
     folders: settings.data.folders,
@@ -112,7 +112,7 @@ export function startLibrary(getWindow: () => BrowserWindow | undefined): void {
     const clip = find(id)
     if (!clip) return null
     try {
-      await remuxCleared
+      await cleared
       await media.remux(clip)
       return `clip://remux/${clip.id}?v=${clip.mtime}`
     } catch (error) {
@@ -124,7 +124,7 @@ export function startLibrary(getWindow: () => BrowserWindow | undefined): void {
     const clip = find(id)
     if (clip) await shell.openPath(clip.path)
   })
-  registerFileActions(find, media, refresh)
+  registerFileActions(find, media, refresh, cleared)
 
   ipcMain.handle('storage:info', async () => ({
     version: app.getVersion(),

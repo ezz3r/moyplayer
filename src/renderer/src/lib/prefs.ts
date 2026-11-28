@@ -1,3 +1,4 @@
+import { isExportLimit } from '../../../shared/limit'
 import { SPEEDS } from './playback'
 import { SORTS } from './view'
 
@@ -33,6 +34,7 @@ export interface Prefs {
   speed: number
   skipSeconds: number
   openFullscreen: boolean
+  exportMaxMb: number
   sort: string
 }
 
@@ -52,6 +54,7 @@ export const DEFAULTS: Prefs = {
   speed: 1,
   skipSeconds: 5,
   openFullscreen: false,
+  exportMaxMb: 20,
   sort: 'newest'
 }
 
@@ -77,5 +80,6 @@ export function parsePref<K extends keyof Prefs>(key: K, raw: string | null): Pr
   const choices = CHOICES[key] as unknown[] | undefined
   if (choices && !choices.includes(value)) return fallback
   if (key === 'volume' && !((value as number) >= 0 && (value as number) <= 1)) return fallback
+  if (key === 'exportMaxMb' && !isExportLimit(value)) return fallback
   return value as Prefs[K]
 }

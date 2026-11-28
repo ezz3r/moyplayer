@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Clip, StorageInfo } from '../../../shared/types'
 import { formatSize } from '../lib/format'
+import { isExportLimit } from '../../../shared/limit'
 import { SPEEDS } from '../lib/playback'
 import { ACCENTS, CARD_SIZES, SKIPS, type Prefs } from '../lib/prefs'
-import { usePref } from '../lib/usePref'
+import { readPref, usePref } from '../lib/usePref'
 import { Modal } from './Dialogs'
 import { Icon, type IconName } from './Icon'
 
@@ -31,6 +32,7 @@ const SHORTCUTS = [
   ['M, R, F', 'Stumm, Wiederholen, Vollbild'],
   ['Minus / Plus', 'Tempo'],
   ['I / O', 'Schneiden: Anfang / Ende setzen'],
+  ['E', 'Export to clipboard'],
   ['S, F2, Entf', 'Favorit, Titel und Tags, Löschen'],
   ['Esc', 'Zurück']
 ]
@@ -101,6 +103,30 @@ function PrefChoice<K extends keyof Prefs>({ pref, label, note, options }: Choic
   )
 }
 
+function ExportLimit() {
+  const [limit, setLimit] = usePref('exportMaxMb')
+  return (
+    <Row
+      label="Export to clipboard: maximale Größe (MB)"
+      note="1 bis 2000. Größere Clips werden dafür verkleinert."
+    >
+      <input
+        className="number"
+        type="number"
+        min={1}
+        max={2000}
+        defaultValue={limit}
+        // Only valid numbers are stored, so the field can be empty while typing.
+        onChange={(event) => {
+          const next = event.target.valueAsNumber
+          if (isExportLimit(next)) setLimit(next)
+        }}
+        onBlur={(event) => (event.target.value = String(readPref('exportMaxMb')))}
+      />
+    </Row>
+  )
+}
+
 function General() {
   // null: not available, for example autostart during development.
   const [autostart, setAutostart] = useState<boolean | null>(null)
@@ -145,6 +171,7 @@ function General() {
         label="Vor dem Löschen nachfragen"
         note="Gelöschte Clips landen immer im Papierkorb."
       />
+      <ExportLimit />
     </>
   )
 }

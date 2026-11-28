@@ -103,6 +103,23 @@ export function App() {
     )
   }
 
+  const [exporting, setExporting] = useState(0)
+
+  async function exportClip(id: string, section?: Section): Promise<void> {
+    const maxMb = readPref('exportMaxMb')
+    setToast('')
+    setExporting((count) => count + 1)
+    const result = await window.api.exportClip(id, maxMb, section)
+    setExporting((count) => count - 1)
+    setToast(
+      {
+        copied: 'Kopiert. Mit Strg+V einfügen.',
+        'too-long': `Zu lang für ${maxMb} MB. Kürze den Clip oder erhöhe das Limit.`,
+        failed: 'Export to clipboard ist fehlgeschlagen.'
+      }[result]
+    )
+  }
+
   async function copyPaths(ids: string[]): Promise<void> {
     await window.api.copyPaths(ids)
     setToast('Pfad kopiert.')
@@ -195,6 +212,7 @@ export function App() {
         run: () => toggleFavorite(ids)
       },
       !!single && { icon: 'edit', label: 'Titel und Tags', run: () => setEditing(single) },
+      !!single && { icon: 'export', label: 'Export to clipboard', run: () => exportClip(single) },
       { icon: 'copy', label: 'Datei kopieren', run: () => copyFiles(ids) },
       { icon: 'link', label: 'Pfad kopieren', run: () => copyPaths(ids) },
       !!single && {
@@ -408,11 +426,15 @@ export function App() {
           meta={metaOf(current.id)}
           onMeta={updateMeta}
           position={`${index + 1} / ${playlist.length}`}
-          actions={menuItems([current.id]).filter((item) => item.icon !== 'play')}
+          // Play and export already sit in the control bar.
+          actions={menuItems([current.id]).filter(
+            (item) => item.icon !== 'play' && item.icon !== 'export'
+          )}
           onFavorite={() => toggleFavorite([current.id])}
           onEdit={() => setEditing(current.id)}
           onDelete={() => requestDelete([current.id])}
           onTrim={(section) => trimClip(current.id, section)}
+          onExport={(section) => exportClip(current.id, section)}
           onPrevious={goTo(playlist[index - 1])}
           onNext={goTo(playlist[index + 1])}
           onAutoNext={goTo(playlist[index + 1], true)}
@@ -453,7 +475,7 @@ export function App() {
         />
       )}
       <div className="toast" role="status">
-        {toast}
+        {toast || (exporting > 0 && 'Clip wird für die Zwischenablage exportiert …')}
       </div>
     </>
   )

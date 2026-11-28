@@ -15,3 +15,10 @@ test('falls back for missing, broken or invalid values', () => {
   expect(parsePref('speed', '99')).toBe(1)
   expect(parsePref('volume', '7')).toBe(1)
 })
+
+test('defaults to 20 MB for exports and rejects impossible limits', () => {
+  expect(parsePref('exportMaxMb', null)).toBe(20)
+  expect(parsePref('exportMaxMb', '50')).toBe(50)
+  expect(parsePref('exportMaxMb', '0')).toBe(20)
+  expect(parsePref('exportMaxMb', '2.5')).toBe(20)
+})

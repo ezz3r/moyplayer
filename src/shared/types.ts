@@ -44,6 +44,8 @@ export interface StorageInfo {
   cacheBytes: number
 }
 
+export type ExportResult = 'copied' | 'too-long' | 'failed'
+
 export interface Api {
   getLibrary(): Promise<Library>
   onLibrary(listener: (library: Library) => void): () => void
@@ -59,6 +61,8 @@ export interface Api {
   showInFolder(id: string): Promise<void>
   /** Saves the part as a new clip next to the original. Returns its name, null on failure. */
   trimClip(id: string, section: Section): Promise<string | null>
+  /** Puts the clip, or a part of it, on the clipboard as a file of at most maxMb. */
+  exportClip(id: string, maxMb: number, section?: Section): Promise<ExportResult>
   copyPaths(ids: string[]): Promise<void>
   /** Puts the files on the clipboard (paths as text outside Windows). */
   copyFiles(ids: string[]): Promise<boolean>
