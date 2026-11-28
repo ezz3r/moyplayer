@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { isSection, type Section } from '../../../shared/section'
 import type { Clip, ClipMeta, MediaInfo } from '../../../shared/types'
-import { resumePosition, SPEEDS, stepSpeed } from '../lib/playback'
+import { formatDuration } from '../lib/format'
+import { moveTrim, resumePosition, SPEEDS, stepSpeed } from '../lib/playback'
 import { readPref, usePref } from '../lib/usePref'
 import { Icon, type IconName } from './Icon'
 import { SeekBar } from './SeekBar'
@@ -20,6 +22,7 @@ export interface PlaybackProps {
   onFavorite: () => void
   onEdit: () => void
   onDelete: () => void
+  onTrim: (section: Section) => Promise<void>
 }
 
 interface ControlProps {
@@ -47,13 +50,16 @@ function Control({ icon, label, action, pressed }: ControlProps) {
 /** Video and controls of one clip. Mounted once per clip. */
 export function Playback(props: PlaybackProps) {
   const { clip, media, meta, onMeta, onPrevious, onNext, onClose, onFullscreen } = props
-  const { onFavorite, onEdit, onDelete, onAutoNext, autostart } = props
+  const { onFavorite, onEdit, onDelete, onAutoNext, autostart, onTrim } = props
   const original = `clip://video/${clip.id}?v=${clip.mtime}`
   const video = useRef<HTMLVideoElement>(null)
   const [src, setSrc] = useState(original)
   const [problem, setProblem] = useState<'converting' | 'unplayable'>()
   const [playing, setPlaying] = useState(false)
   const [duration, setDuration] = useState(media?.duration ?? 0)
+  // Set while cutting.
+  const [section, setSection] = useState<Section>()
+  const [saving, setSaving] = useState(false)
   const [volume, setVolume] = usePref('volume')
   const [muted, setMuted] = usePref('muted')
   const [loop, setLoop] = usePref('loop')
@@ -104,6 +110,19 @@ export function Playback(props: PlaybackProps) {
     setMuted(false)
   }
 
+  const whole = { start: 0, end: duration }
+  const canCut = Number.isFinite(duration) && duration > 0
+  const mark = (edge: keyof Section): void => {
+    if (!canCut) return
+    const time = video.current!.currentTime
+    setSection((old) => moveTrim(old ?? whole, edge, time, duration))
+  }
+  async function save(part: Section): Promise<void> {
+    setSaving(true)
+    await onTrim(part)
+    setSaving(false)
+  }
+
   async function fail(): Promise<void> {
     if (src !== original) return setProblem('unplayable')
     setProblem('converting')
@@ -144,7 +163,9 @@ export function Playback(props: PlaybackProps) {
       '.': () => stepFrame(1),
       '-': () => setSpeed(stepSpeed(speed, -1)),
       '+': () => setSpeed(stepSpeed(speed, 1)),
-      Escape: onClose
+      i: () => mark('start'),
+      o: () => mark('end'),
+      Escape: section ? () => setSection(undefined) : onClose
     }
     const action = actions[event.key.length === 1 ? event.key.toLowerCase() : event.key]
     if (!action) return
@@ -207,7 +228,29 @@ export function Playback(props: PlaybackProps) {
         )}
       </div>
       <div className="controls">
-        <SeekBar video={video} src={src} duration={duration} />
+        <SeekBar video={video} src={src} duration={duration} section={section} />
+        {section && (
+          <div className="control-row trim" role="group" aria-label="Schneiden">
+            <button className="button" title="Anfang hier (I)" onClick={() => mark('start')}>
+              Anfang setzen
+            </button>
+            <button className="button" title="Ende hier (O)" onClick={() => mark('end')}>
+              Ende setzen
+            </button>
+            <span>
+              {formatDuration(section.start)} – {formatDuration(section.end)}
+            </span>
+            <span className="spacer" />
+            <button
+              className="button primary"
+              title="Ohne Neukodieren. Der Anfang liegt auf dem Keyframe davor."
+              disabled={saving || !isSection(section)}
+              onClick={() => save(section)}
+            >
+              {saving ? 'Wird gespeichert …' : 'Als neuen Clip speichern'}
+            </button>
+          </div>
+        )}
         <div className="control-row">
           <Control icon="previous" label="Vorheriger Clip (Umschalt + Links)" action={onPrevious} />
           <Control
@@ -262,6 +305,12 @@ export function Playback(props: PlaybackProps) {
             label="Nächsten Clip automatisch"
             action={() => setAutoNext(!autoNext)}
             pressed={autoNext}
+          />
+          <Control
+            icon="scissors"
+            label="Schneiden (I / O)"
+            action={canCut ? () => setSection(section ? undefined : whole) : undefined}
+            pressed={!!section}
           />
           <Control icon="fullscreen" label="Vollbild (F)" action={onFullscreen} />
         </div>

@@ -7,6 +7,7 @@ import {
   useRef,
   useState
 } from 'react'
+import type { Section } from '../../shared/section'
 import type { Clip } from '../../shared/types'
 import type { CardActions } from './components/Card'
 import { ContextMenu, type MenuItem } from './components/ContextMenu'
@@ -105,6 +106,11 @@ export function App() {
   async function copyPaths(ids: string[]): Promise<void> {
     await window.api.copyPaths(ids)
     setToast('Pfad kopiert.')
+  }
+
+  async function trimClip(id: string, section: Section): Promise<void> {
+    const name = await window.api.trimClip(id, section)
+    setToast(name ? `Als neuer Clip gespeichert: ${name}` : 'Schneiden ist fehlgeschlagen.')
   }
 
   async function remove(ids: string[]): Promise<void> {
@@ -406,6 +412,7 @@ export function App() {
           onFavorite={() => toggleFavorite([current.id])}
           onEdit={() => setEditing(current.id)}
           onDelete={() => requestDelete([current.id])}
+          onTrim={(section) => trimClip(current.id, section)}
           onPrevious={goTo(playlist[index - 1])}
           onNext={goTo(playlist[index + 1])}
           onAutoNext={goTo(playlist[index + 1], true)}

@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import type { Section } from '../../../shared/section'
 import { formatDuration } from '../lib/format'
 
 interface Props {
   video: RefObject<HTMLVideoElement | null>
   src: string
   duration: number
+  /** The part being cut out, marked on the timeline. */
+  section?: Section
 }
 
 /** Timeline with a frame preview under the pointer. */
-export function SeekBar({ video, src, duration }: Props) {
+export function SeekBar({ video, src, duration, section }: Props) {
   const [time, setTime] = useState(0)
   const [hover, setHover] = useState<number | null>(null)
   const preview = useRef<HTMLVideoElement>(null)
@@ -53,21 +56,29 @@ export function SeekBar({ video, src, duration }: Props) {
         <video ref={preview} src={src} muted preload="auto" onSeeked={seekPreview} />
         <span>{formatDuration((hover ?? 0) * duration)}</span>
       </div>
-      <input
-        type="range"
-        aria-label="Position"
-        aria-valuetext={formatDuration(time)}
-        min={0}
-        max={duration || 1}
-        step="any"
-        value={time}
-        style={{ '--fill': `${percent}%` } as object}
-        onChange={(event) => {
-          const next = Number(event.target.value)
-          if (video.current) video.current.currentTime = next
-          setTime(next)
-        }}
-      />
+      <span className="seek-track">
+        <input
+          type="range"
+          aria-label="Position"
+          aria-valuetext={formatDuration(time)}
+          min={0}
+          max={duration || 1}
+          step="any"
+          value={time}
+          style={{ '--fill': `${percent}%` } as object}
+          onChange={(event) => {
+            const next = Number(event.target.value)
+            if (video.current) video.current.currentTime = next
+            setTime(next)
+          }}
+        />
+        {section && duration > 0 && (
+          <span
+            className="seek-section"
+            style={{ '--from': section.start / duration, '--to': section.end / duration } as object}
+          />
+        )}
+      </span>
       <span className="seek-time">
         {formatDuration(time)} / {formatDuration(duration)}
       </span>

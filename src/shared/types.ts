@@ -1,3 +1,5 @@
+import type { Section } from './section'
+
 export interface Clip {
   id: string
   path: string
@@ -55,6 +57,8 @@ export interface Api {
   /** Moves the files to the recycle bin. Returns the names of those that failed. */
   trash(ids: string[]): Promise<string[]>
   showInFolder(id: string): Promise<void>
+  /** Saves the part as a new clip next to the original. Returns its name, null on failure. */
+  trimClip(id: string, section: Section): Promise<string | null>
   copyPaths(ids: string[]): Promise<void>
   /** Puts the files on the clipboard (paths as text outside Windows). */
   copyFiles(ids: string[]): Promise<boolean>

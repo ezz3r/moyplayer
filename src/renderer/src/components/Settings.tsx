@@ -30,6 +30,7 @@ const SHORTCUTS = [
   ['Hoch / Runter', 'Lautstärke'],
   ['M, R, F', 'Stumm, Wiederholen, Vollbild'],
   ['Minus / Plus', 'Tempo'],
+  ['I / O', 'Schneiden: Anfang / Ende setzen'],
   ['S, F2, Entf', 'Favorit, Titel und Tags, Löschen'],
   ['Esc', 'Zurück']
 ]

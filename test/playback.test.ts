@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { mergeMeta } from '../src/main/meta'
-import { resumePosition, stepSpeed } from '../src/renderer/src/lib/playback'
+import { moveTrim, resumePosition, stepSpeed } from '../src/renderer/src/lib/playback'
 
 test('resumes only in the middle of a clip', () => {
   expect(resumePosition(10, 30)).toBe(10)
@@ -25,4 +25,12 @@ test('merges title, favorite and tags', () => {
   const meta = mergeMeta({}, { title: ' Ace ', favorite: true, tags: ['a', 5, 'A'] })
   expect(meta).toEqual({ title: 'Ace', favorite: true, tags: ['a'] })
   expect(mergeMeta(meta, { title: '', favorite: false, tags: [] })).toEqual({})
+})
+
+test('moves the ends of a section without letting them cross', () => {
+  const section = { start: 5, end: 10 }
+  expect(moveTrim(section, 'start', 7, 30)).toEqual({ start: 7, end: 10 })
+  expect(moveTrim(section, 'start', 12, 30)).toEqual({ start: 12, end: 30 })
+  expect(moveTrim(section, 'end', 8, 30)).toEqual({ start: 5, end: 8 })
+  expect(moveTrim(section, 'end', 3, 30)).toEqual({ start: 0, end: 3 })
 })

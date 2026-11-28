@@ -10,12 +10,14 @@ Clip-Player für OBS-Clips unter Windows. Nimmt selbst nichts auf.
   erscheinen automatisch, jeder Unterordner zählt als Spiel. Filter nach Spiel und Favoriten, Suche,
   Sortierung
 - Vorschaubilder, Abspielen beim Überfahren mit der Maus
+- Clips schneiden: Anfang und Ende setzen und als neue Datei speichern. Ohne Neukodieren, deshalb
+  schnell und verlustfrei, der Anfang liegt aber auf dem Keyframe davor
 - Favoriten, eigene Titel, Tags, Mehrfachauswahl (Strg/Umschalt + Klick), Löschen in den Papierkorb,
   Datei oder Pfad kopieren, Drag and drop zum Beispiel nach Discord, im Explorer zeigen
 - **Einstellungen:** Startseite, Autostart, Weiterlaufen im Hintergrund, Akzentfarbe, Kartengröße,
   Wiedergabe, Clip-Ordner und Speicher
 
-Titel, Favoriten und Tags liegen in `%APPDATA%\MoyPlayer`. Die Videodateien werden nie verändert.
+Titel, Favoriten und Tags liegen in `%APPDATA%\MoyPlayer`. Vorhandene Videodateien werden nie verändert.
 Sie hängen am Dateipfad: Wird eine Datei außerhalb der App verschoben oder umbenannt, gehen sie für
 diesen Clip verloren.
 
@@ -31,6 +33,7 @@ diesen Clip verloren.
 | Hoch / Runter             | Lautstärke                              |
 | M / R / F                 | Stumm / Wiederholen / Vollbild          |
 | Minus / Plus              | Geschwindigkeit                         |
+| I / O                     | Schneiden: Anfang / Ende setzen         |
 | S / F2 / Entf             | Favorit / Titel und Tags / Löschen      |
 | Esc                       | Zurück                                  |
 | Strg + F, Strg + A        | Suchen, alle auswählen (Übersicht)      |

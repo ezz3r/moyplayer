@@ -687,8 +687,33 @@ main {
   gap: 12px;
 }
 
+.seek-track {
+  position: relative;
+  display: flex;
+  flex: 1;
+}
+
 .seek input {
   flex: 1;
+}
+
+/* Lines up with the thumb, whose centre stays 7px inside both ends. */
+.seek-section {
+  position: absolute;
+  top: calc(50% - 6px);
+  left: calc(7px + var(--from) * (100% - 14px));
+  width: calc((var(--to) - var(--from)) * (100% - 14px));
+  height: 12px;
+  border: solid var(--text);
+  border-width: 0 2px;
+  background: rgb(255 255 255 / 0.25);
+  pointer-events: none;
+}
+
+.trim {
+  gap: 8px;
+  padding: 4px 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .seek-time {

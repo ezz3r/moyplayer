@@ -18,6 +18,7 @@ const api: Api = {
   openExternal: (id) => ipcRenderer.invoke('clip:open', id),
   trash: (ids) => ipcRenderer.invoke('clips:trash', ids),
   showInFolder: (id) => ipcRenderer.invoke('clip:show', id),
+  trimClip: (id, section) => ipcRenderer.invoke('clip:trim', id, section),
   copyPaths: (ids) => ipcRenderer.invoke('clips:copy-paths', ids),
   copyFiles: (ids) => ipcRenderer.invoke('clips:copy-files', ids),
   startDrag: (ids) => ipcRenderer.send('clips:drag', ids),
