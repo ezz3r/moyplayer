@@ -1,0 +1,38 @@
+const day = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
+const dayWithYear = new Intl.DateTimeFormat('de-DE', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric'
+})
+const time = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' })
+const date = new Intl.DateTimeFormat('de-DE', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric'
+})
+
+export function formatDuration(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = String(total % 60).padStart(2, '0')
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+}
+
+export function formatSize(bytes: number): string {
+  const mb = bytes / 1024 ** 2
+  if (mb >= 1024) return `${(mb / 1024).toFixed(1).replace('.', ',')} GB`
+  return `${mb < 10 ? mb.toFixed(1).replace('.', ',') : Math.round(mb)} MB`
+}
+
+export function formatDay(timestamp: number, now = Date.now()): string {
+  const value = new Date(timestamp)
+  const today = new Date(now)
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
+  if (value.toDateString() === today.toDateString()) return 'Heute'
+  if (value.toDateString() === yesterday.toDateString()) return 'Gestern'
+  return value.getFullYear() === today.getFullYear() ? day.format(value) : dayWithYear.format(value)
+}
+
+export const formatTime = (timestamp: number): string => time.format(timestamp)
+export const formatDate = (timestamp: number): string => date.format(timestamp)
