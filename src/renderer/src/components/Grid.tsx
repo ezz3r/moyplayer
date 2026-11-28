@@ -11,7 +11,8 @@ import { Card, type CardActions } from './Card'
 
 const GAP = 20
 const PADDING = 20
-const CARD_TEXT = 48
+/** Height of a card below its picture: text, padding and frame. */
+const CARD_TEXT = 60
 const HEADER = 46
 /** Height of the toolbar the content scrolls under, as --titlebar in the styles. */
 const TOOLBAR = 52

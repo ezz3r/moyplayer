@@ -388,14 +388,30 @@ main {
   gap: 20px;
 }
 
+/* Picture and text sit in one framed box. */
 .card {
   position: relative;
   min-width: 0;
+  border: 1px solid var(--raised);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.card:hover {
+  border-color: var(--track);
+}
+
+.card.selected,
+.card:has(.card-open:focus-visible) {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
 }
 
 .card-open {
   display: block;
   width: 100%;
+  padding-bottom: 10px;
   text-align: left;
 }
 
@@ -415,13 +431,12 @@ main {
   color: var(--muted);
 }
 
-.card-open:hover .thumb {
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35);
+.card .thumb {
+  border-radius: 11px 11px 0 0;
 }
 
-.card-open:focus-visible .thumb,
-.card.selected .thumb {
-  box-shadow: 0 0 0 3px var(--accent);
+.card .thumb:not(.loading) {
+  background: var(--bg);
 }
 
 .thumb img,
@@ -471,6 +486,7 @@ main {
 .card-title {
   display: block;
   margin-top: 8px;
+  padding: 0 10px;
   height: 18px;
   overflow: hidden;
   white-space: nowrap;
@@ -490,6 +506,7 @@ main {
   gap: 8px;
   white-space: nowrap;
   height: 16px;
+  padding: 0 10px;
   color: var(--muted);
   font-size: 11px;
 }
@@ -1187,8 +1204,12 @@ kbd {
   }
 
   .button,
-  .thumb {
+  .skeletons .thumb {
     border: 1px solid var(--line);
+  }
+
+  .card {
+    border-color: var(--line);
   }
 
   .toolbar::before {
@@ -1324,11 +1345,10 @@ kbd {
   gap: 20px;
 }
 
-/* Every section is a box of its own. */
+/* Every section is a flat box of its own, like the numbers beside them. */
 .home-section {
   padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--surface);
 }
 

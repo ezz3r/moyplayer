@@ -13,7 +13,7 @@ import { WeekChart } from './WeekChart'
 /** Narrowest card, gap between cards and padding of a section, as in the styles. */
 const MIN_CARD = 240
 const GAP = 16
-const SECTION_PADDING = 34
+const SECTION_PADDING = 32
 const TOP_GAMES = 6
 
 export interface HomeActions {
