@@ -1339,6 +1339,7 @@ kbd {
   flex-direction: column;
   grid-column: span 4;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .widget[data-size='m'] {
@@ -1349,8 +1350,66 @@ kbd {
   grid-column: span 12;
 }
 
-.widget > section {
+.widget-body {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+}
+
+.widget-body > * {
+  flex: 1;
+}
+
+/* Arranging: a dashed frame around every card, and its tools on top. */
+.widget[data-editing] {
+  border-radius: 14px;
+  outline: 2px dashed var(--track);
+  outline-offset: 2px;
+  cursor: grab;
+}
+
+.widget[data-over] {
+  outline: 2px solid var(--accent);
+}
+
+.widget[data-editing] .widget-body {
+  opacity: 0.55;
+}
+
+.widget-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 12px;
+  border-radius: 14px 14px 0 0;
+  background: var(--raised);
+}
+
+.widget-tools strong {
+  flex: 1;
+}
+
+.widget-tools .segmented {
+  background: var(--bg);
+}
+
+.widget-empty {
+  display: grid;
+  place-items: center;
+  min-height: 90px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.edit-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 @media (max-width: 1100px) {
@@ -1414,9 +1473,8 @@ kbd {
 .greeting-latest {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 10px;
-  text-align: right;
 }
 
 .greeting-latest span {
@@ -1462,8 +1520,15 @@ kbd {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+}
+
+/* A narrow card shows the numbers two by two. */
+@container (max-width: 500px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .stat {

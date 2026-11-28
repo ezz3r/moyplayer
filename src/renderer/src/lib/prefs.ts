@@ -35,6 +35,8 @@ export interface Prefs {
   skipSeconds: number
   openFullscreen: boolean
   exportMaxMb: number
+  /** Order, width and visibility of the home cards, see dashboard.ts. Empty: default. */
+  dashboard: string
   sort: string
 }
 
@@ -55,6 +57,7 @@ export const DEFAULTS: Prefs = {
   skipSeconds: 5,
   openFullscreen: false,
   exportMaxMb: 20,
+  dashboard: '',
   sort: 'newest'
 }
 

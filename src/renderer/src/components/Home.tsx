@@ -1,6 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Clip, ClipMeta, MediaRecord } from '../../../shared/types'
-import { DEFAULT_LAYOUT, type WidgetId } from '../lib/dashboard'
+import {
+  changeWidget,
+  moveWidget,
+  parseLayout,
+  stepWidget,
+  WIDGETS,
+  type Widget,
+  type WidgetId
+} from '../lib/dashboard'
 import { formatShortDate, formatSize, formatTotal } from '../lib/format'
 import { type Game } from '../lib/games'
 import { activity, ACTIVITY_WEEKS, oldClips, summarize, weekReport } from '../lib/stats'
@@ -17,6 +25,7 @@ import { Icon } from './Icon'
 import { Memory } from './Memory'
 import { Section } from './Section'
 import { WeekReport } from './WeekReport'
+import { DashboardWidget } from './Widget'
 
 /** Most rows a list on this page has. */
 const ROWS = 6
@@ -41,6 +50,8 @@ interface Props {
   media: MediaRecord
   metaOf: (id: string) => ClipMeta
   actions: HomeActions
+  /** The cards can be moved, resized, removed and added. */
+  editing: boolean
 }
 
 function Stat({ label, value, note, onClick }: StatProps) {
@@ -93,13 +104,18 @@ function GameRow({ game, metric, max, onClick }: GameRowProps) {
 }
 
 /** The dashboard: a grid of cards about the library. */
-export function Home({ clips, media, metaOf, actions }: Props) {
+export function Home({ clips, media, metaOf, actions, editing }: Props) {
   // Moves on every minute, so counts and "this week" stay true while the page is open.
   const now = useNow(60_000)
   const [allGames, setAllGames] = useState(false)
   const [metric, setMetric] = useState<Metric>('count')
   const summary = useMemo(() => summarize(clips, media, now), [clips, media, now])
   const [resume] = usePref('resume')
+  const [stored, setStored] = usePref('dashboard')
+  const layout = parseLayout(stored)
+  const save = (next: Widget[]): void => setStored(JSON.stringify(next))
+  const visible = layout.filter((widget) => !widget.hidden)
+  const hidden = layout.filter((widget) => widget.hidden)
   // The library is sorted newest first.
   const newest = clips.slice(0, ROWS)
   const started = resume ? clips.filter((c) => metaOf(c.id).position).slice(0, ROWS) : []
@@ -257,13 +273,44 @@ export function Home({ clips, media, metaOf, actions }: Props) {
 
   return (
     <div className="dashboard">
-      {DEFAULT_LAYOUT.map(
-        ({ id, size }) =>
-          cards[id] && (
-            <div className="widget" key={id} data-size={size}>
-              {cards[id]}
-            </div>
-          )
+      {editing && (
+        <div className="edit-bar" role="region" aria-label="Dashboard anpassen">
+          <p>Karten ziehen oder mit den Pfeilen verschieben.</p>
+          {hidden.map(({ id }) => (
+            <button
+              key={id}
+              className="button"
+              onClick={() => save(changeWidget(layout, id, { hidden: false }))}
+            >
+              <Icon name="plus" size={16} /> {WIDGETS[id].title}
+            </button>
+          ))}
+          <span className="spacer" />
+          <button className="button" disabled={!stored} onClick={() => setStored('')}>
+            Zurücksetzen
+          </button>
+        </div>
+      )}
+      {!editing && !visible.length && (
+        <p className="edit-bar muted">
+          Alle Karten sind ausgeblendet. Über „Anpassen“ holst du sie zurück.
+        </p>
+      )}
+      {visible.map((widget, index) =>
+        editing || cards[widget.id] ? (
+          <DashboardWidget
+            key={widget.id}
+            widget={widget}
+            editing={editing}
+            first={index === 0}
+            last={index === visible.length - 1}
+            onChange={(change) => save(changeWidget(layout, widget.id, change))}
+            onStep={(step) => save(stepWidget(layout, widget.id, step))}
+            onDrop={(dragged) => save(moveWidget(layout, dragged, widget.id))}
+          >
+            {cards[widget.id]}
+          </DashboardWidget>
+        ) : null
       )}
     </div>
   )

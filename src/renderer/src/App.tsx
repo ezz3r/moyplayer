@@ -61,6 +61,8 @@ export function App() {
     shuffle?: boolean
   }>()
   const [mix, setMix] = useState<Mix>(EVERYTHING)
+  // Arranging the cards of the home page.
+  const [customizing, setCustomizing] = useState(false)
   const [selection, setSelection] = useState<string[]>([])
   const [anchor, setAnchor] = useState<string>()
   const [menu, setMenu] = useState<{ ids: string[]; playlist: string[]; x: number; y: number }>()
@@ -105,6 +107,7 @@ export function App() {
   const showPage = (next: Page): void => {
     setPage(next)
     setSelection([])
+    setCustomizing(false)
   }
 
   const toggleFavorite = useCallback(
@@ -209,6 +212,7 @@ export function App() {
         setFavorites(next.favorites ?? false)
         setQuery('')
         setSelection([])
+        setCustomizing(false)
         setPage('clips')
       }
     }),
@@ -269,6 +273,7 @@ export function App() {
     } else if (event.key === 'Escape') {
       if (typing) setQuery('')
       setSelection([])
+      setCustomizing(false)
     } else if (typing || page !== 'clips') return
     else if (event.ctrlKey && event.key.toLowerCase() === 'a') {
       event.preventDefault()
@@ -297,7 +302,21 @@ export function App() {
         <main>
           <header className="toolbar">
             {page !== 'clips' ? (
-              <h1>{page === 'home' ? 'Home' : 'Zufall'}</h1>
+              <>
+                <h1>{page === 'home' ? 'Home' : 'Zufall'}</h1>
+                {page === 'home' && !!library?.clips.length && (
+                  <>
+                    <span className="spacer" />
+                    <button
+                      className={customizing ? 'button primary' : 'button'}
+                      onClick={() => setCustomizing(!customizing)}
+                    >
+                      <Icon name={customizing ? 'check' : 'edit'} size={16} />
+                      {customizing ? 'Fertig' : 'Anpassen'}
+                    </button>
+                  </>
+                )}
+              </>
             ) : selected.size > 0 ? (
               <div className="selection" role="toolbar" aria-label="Auswahl">
                 <strong>{selected.size} ausgewählt</strong>
@@ -386,6 +405,7 @@ export function App() {
                 media={library.media}
                 metaOf={metaOf}
                 actions={homeActions}
+                editing={customizing}
               />
             </div>
           ) : page === 'shuffle' && library.clips.length ? (

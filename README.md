@@ -6,7 +6,8 @@ Clip-Player für OBS-Clips unter Windows. Nimmt selbst nichts auf.
 
 - **Home:** Dashboard mit Begrüßung und Uhr, Kennzahlen, Listen (neueste, angefangene und
   ungesehene Clips), Wochenvergleich, Rückblick auf ältere Clips, Spielen, Aktivitätskalender,
-  Uhrzeiten, zu denen du clippst, und Clips pro Woche
+  Uhrzeiten, zu denen du clippst, und Clips pro Woche. Über **Anpassen** lassen sich die Karten
+  verschieben, in der Breite ändern, entfernen und wieder hinzufügen
 - **Clips:** alle Videos aus `Videos\Clips` (weitere Ordner in den Einstellungen). Neue Clips
   erscheinen automatisch, jeder Unterordner zählt als Spiel. Filter nach Spiel und Favoriten, Suche,
   Sortierung
