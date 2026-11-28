@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { mergeMeta } from '../src/main/meta'
-import { moveTrim, resumePosition, stepSpeed } from '../src/renderer/src/lib/playback'
+import { moveTrim, resumePosition, shuffle, stepSpeed } from '../src/renderer/src/lib/playback'
 
 test('resumes only in the middle of a clip', () => {
   expect(resumePosition(10, 30)).toBe(10)
@@ -33,4 +33,12 @@ test('moves the ends of a section without letting them cross', () => {
   expect(moveTrim(section, 'start', 12, 30)).toEqual({ start: 12, end: 30 })
   expect(moveTrim(section, 'end', 8, 30)).toEqual({ start: 5, end: 8 })
   expect(moveTrim(section, 'end', 3, 30)).toEqual({ start: 0, end: 3 })
+})
+
+test('shuffles into a new order without losing or repeating anything', () => {
+  const ids = ['a', 'b', 'c', 'd']
+  expect(shuffle(ids, () => 0)).toEqual(['b', 'c', 'd', 'a'])
+  expect(shuffle(ids).sort()).toEqual(ids)
+  expect(ids).toEqual(['a', 'b', 'c', 'd'])
+  expect(shuffle([])).toEqual([])
 })

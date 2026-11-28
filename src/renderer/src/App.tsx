@@ -20,6 +20,7 @@ import { Player } from './components/Player'
 import { SettingsDialog } from './components/Settings'
 import { Sidebar, type Page } from './components/Sidebar'
 import { listGames } from './lib/games'
+import { shuffle } from './lib/playback'
 import { useLibrary } from './lib/useLibrary'
 import { ACCENTS } from './lib/prefs'
 import { readPref, usePref } from './lib/usePref'
@@ -51,7 +52,13 @@ export function App() {
   )
 
   // The playlist is fixed when the player opens, so it does not jump while watching.
-  const [playing, setPlaying] = useState<{ id: string; playlist: string[]; autostart?: boolean }>()
+  const [playing, setPlaying] = useState<{
+    id: string
+    playlist: string[]
+    autostart?: boolean
+    /** Random mode: the playlist is shuffled and starts over after its end. */
+    shuffle?: boolean
+  }>()
   const [selection, setSelection] = useState<string[]>([])
   const [anchor, setAnchor] = useState<string>()
   const [menu, setMenu] = useState<{ ids: string[]; playlist: string[]; x: number; y: number }>()
@@ -71,8 +78,15 @@ export function App() {
   const current = playing && byId.get(playing.id)
   const playlist = playing?.playlist.filter((id) => byId.has(id)) ?? []
   const index = current ? playlist.indexOf(current.id) : -1
-  const goTo = (id: string | undefined, autostart = false) =>
-    id && index >= 0 ? () => setPlaying({ id, playlist, autostart }) : undefined
+  const neighbour = (step: 1 | -1): string | undefined => {
+    if (!playing?.shuffle) return playlist[index + step]
+    if (playlist.length < 2) return undefined
+    return playlist[(index + step + playlist.length) % playlist.length]
+  }
+  const goTo = (step: 1 | -1, autostart = !!playing?.shuffle) => {
+    const id = neighbour(step)
+    return id && index >= 0 ? () => setPlaying({ ...playing!, id, playlist, autostart }) : undefined
+  }
 
   // Changing a filter ends the selection, so it never refers to clips that left the screen.
   const filter = (next: { game?: string; favorites?: boolean }): void => {
@@ -135,7 +149,10 @@ export function App() {
       const rest = playlist.filter((id) => id === current.id || !ids.includes(id))
       const at = rest.indexOf(current.id)
       const next = rest[at + 1] ?? rest[at - 1]
-      setPlaying(next ? { id: next, playlist: rest.filter((id) => id !== current.id) } : undefined)
+      const left = rest.filter((id) => id !== current.id)
+      setPlaying(
+        next ? { ...playing!, id: next, playlist: left, autostart: !!playing!.shuffle } : undefined
+      )
       // Lets the video element release the file before it is moved.
       await new Promise((resolve) => setTimeout(resolve, 150))
     }
@@ -191,9 +208,9 @@ export function App() {
     [toggleFavorite]
   )
 
-  const playRandom = (): void => {
-    const ids = [...byId.keys()]
-    setPlaying({ id: ids[Math.floor(Math.random() * ids.length)], playlist: ids })
+  const startShuffle = (): void => {
+    const ids = shuffle([...byId.keys()])
+    if (ids.length) setPlaying({ id: ids[0], playlist: ids, shuffle: true, autostart: true })
   }
 
   const menuItems = (ids: string[], playlist = clips.map((c) => c.id)): MenuItem[] => {
@@ -236,6 +253,9 @@ export function App() {
     } else if (event.ctrlKey && (event.key === '1' || event.key === '2')) {
       event.preventDefault()
       showPage(event.key === '1' ? 'home' : 'clips')
+    } else if (event.ctrlKey && event.key === '3') {
+      event.preventDefault()
+      startShuffle()
     } else if (event.ctrlKey && event.key === ',') {
       event.preventDefault()
       setSettings(true)
@@ -266,19 +286,16 @@ export function App() {
   return (
     <>
       <div className="app" inert={!!current}>
-        <Sidebar page={page} onPage={showPage} onSettings={() => setSettings(true)} />
+        <Sidebar
+          page={page}
+          onPage={showPage}
+          onSettings={() => setSettings(true)}
+          onShuffle={library?.clips.length ? startShuffle : undefined}
+        />
         <main>
           <header className="toolbar">
             {page === 'home' ? (
-              <>
-                <h1>Home</h1>
-                <span className="spacer" />
-                {!!library?.clips.length && (
-                  <button className="button" onClick={playRandom}>
-                    <Icon name="shuffle" size={16} /> Zufälliger Clip
-                  </button>
-                )}
-              </>
+              <h1>Home</h1>
             ) : selected.size > 0 ? (
               <div className="selection" role="toolbar" aria-label="Auswahl">
                 <strong>{selected.size} ausgewählt</strong>
@@ -435,9 +452,10 @@ export function App() {
           onDelete={() => requestDelete([current.id])}
           onTrim={(section) => trimClip(current.id, section)}
           onExport={(section) => exportClip(current.id, section)}
-          onPrevious={goTo(playlist[index - 1])}
-          onNext={goTo(playlist[index + 1])}
-          onAutoNext={goTo(playlist[index + 1], true)}
+          shuffle={!!playing?.shuffle}
+          onPrevious={goTo(-1)}
+          onNext={goTo(1)}
+          onAutoNext={goTo(1, true)}
           autostart={!!playing?.autostart}
           onClose={() => setPlaying(undefined)}
         />

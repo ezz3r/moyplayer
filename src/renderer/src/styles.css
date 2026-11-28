@@ -267,7 +267,12 @@ nav {
   border-top: 1px solid var(--line);
 }
 
-.rail-item:hover {
+.rail-item:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rail-item:hover:enabled {
   background: var(--tint);
   color: var(--text);
 }
@@ -678,6 +683,43 @@ main {
   gap: 2px;
 }
 
+.player-mode {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--tint-hover);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Random mode: move on and back from the sides of the video. */
+.player-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  min-height: 44px;
+  transform: translateY(-50%);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.player-arrow:hover {
+  background: var(--raised);
+}
+
+.player-arrow.previous {
+  left: 16px;
+  padding-left: 8px;
+}
+
+.player-arrow.next {
+  right: 16px;
+  padding-right: 8px;
+}
+
 .controls {
   position: absolute;
   bottom: 16px;
@@ -765,7 +807,8 @@ main {
 }
 
 .player-bar,
-.controls {
+.controls,
+.player-arrow {
   transition: opacity 0.25s;
 }
 
@@ -774,7 +817,8 @@ main {
   cursor: none;
 }
 
-.player.idle:has(.stage[data-playing]) :is(.player-bar, .controls):not(:hover, :focus-within) {
+.player.idle:has(.stage[data-playing])
+  :is(.player-bar, .controls, .player-arrow):not(:hover, :focus-within) {
   opacity: 0;
   pointer-events: none;
 }

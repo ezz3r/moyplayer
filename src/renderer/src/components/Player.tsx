@@ -9,15 +9,17 @@ import { Playback, type PlaybackProps } from './Playback'
 type Props = Omit<PlaybackProps, 'onFullscreen'> & {
   title: string
   position: string
+  /** Random mode: shows large buttons to move on and back. */
+  shuffle: boolean
   actions: MenuItem[]
 }
 
 /** Overlay around the playback. Stays mounted between clips, so fullscreen survives. */
-export function Player({ title, position, actions, ...playback }: Props) {
+export function Player({ title, position, shuffle, actions, ...playback }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const [idle, setIdle] = useState(false)
   const timer = useRef<number>(undefined)
-  const { clip, media, meta, onClose } = playback
+  const { clip, media, meta, onClose, onPrevious, onNext } = playback
 
   useEffect(() => {
     root.current!.focus()
@@ -85,6 +87,11 @@ export function Player({ title, position, actions, ...playback }: Props) {
                 ))}
             </p>
           </div>
+          {shuffle && (
+            <span className="player-mode">
+              <Icon name="shuffle" size={14} /> Zufall
+            </span>
+          )}
           <span className="muted">{position}</span>
           <div className="player-actions">
             {actions.map((action) => (
@@ -102,6 +109,26 @@ export function Player({ title, position, actions, ...playback }: Props) {
           </div>
         </header>
         <Playback key={clip.id} {...playback} onFullscreen={fullscreen} />
+        {shuffle && (
+          <>
+            <button
+              className="button player-arrow previous"
+              title="Vorheriger Clip (P)"
+              disabled={!onPrevious}
+              onClick={onPrevious}
+            >
+              <Icon name="frameBack" size={22} /> Zurück
+            </button>
+            <button
+              className="button player-arrow next"
+              title="Nächster Clip (N)"
+              disabled={!onNext}
+              onClick={onNext}
+            >
+              Weiter <Icon name="frameForward" size={22} />
+            </button>
+          </>
+        )}
       </div>
     </div>
   )
