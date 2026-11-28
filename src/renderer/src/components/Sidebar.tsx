@@ -8,6 +8,7 @@ interface Props {
   metaOf: (id: string) => ClipMeta
   view: View
   onView: (view: View) => void
+  onSettings: () => void
 }
 
 function countNames(names: string[]): [string, number][] {
@@ -16,7 +17,7 @@ function countNames(names: string[]): [string, number][] {
   return [...counts].sort(([a], [b]) => a.localeCompare(b, 'de'))
 }
 
-export function Sidebar({ clips, metaOf, view, onView }: Props) {
+export function Sidebar({ clips, metaOf, view, onView, onSettings }: Props) {
   const folders = useMemo(() => countNames(clips.map((c) => c.folder)), [clips])
   const tags = useMemo(
     () => countNames(clips.flatMap((c) => metaOf(c.id).tags ?? [])),
@@ -53,8 +54,8 @@ export function Sidebar({ clips, metaOf, view, onView }: Props) {
         {tags.length > 0 && <h3>Tags</h3>}
         {tags.map(([name, count]) => item(`tag:${name}`, 'tag', name, count))}
       </nav>
-      <button className="button" onClick={() => window.api.addFolder()}>
-        <Icon name="plus" /> Ordner hinzufügen
+      <button className="button" onClick={onSettings}>
+        <Icon name="settings" /> Einstellungen
       </button>
     </aside>
   )

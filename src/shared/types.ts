@@ -54,4 +54,7 @@ export interface Api {
   /** Puts the files on the clipboard (paths as text outside Windows). */
   copyFiles(ids: string[]): Promise<boolean>
   startDrag(ids: string[]): void
+  /** null where autostart is not available (development or not Windows/macOS). */
+  getAutostart(): Promise<boolean | null>
+  setAutostart(enabled: boolean): Promise<void>
 }

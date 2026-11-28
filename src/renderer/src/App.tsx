@@ -14,6 +14,7 @@ import { DeleteDialog, EditDialog } from './components/Dialogs'
 import { Grid } from './components/Grid'
 import { Icon } from './components/Icon'
 import { Player } from './components/Player'
+import { SettingsDialog } from './components/Settings'
 import { Sidebar } from './components/Sidebar'
 import { useLibrary } from './lib/useLibrary'
 import { usePref } from './lib/usePref'
@@ -46,6 +47,7 @@ export function App() {
   const [menu, setMenu] = useState<{ ids: string[]; x: number; y: number }>()
   const [editing, setEditing] = useState<string>()
   const [deleting, setDeleting] = useState<string[]>()
+  const [settings, setSettings] = useState(false)
   const [toast, setToast] = useToast()
   const searchField = useRef<HTMLInputElement>(null)
 
@@ -175,7 +177,13 @@ export function App() {
   return (
     <>
       <div className="app" inert={!!current}>
-        <Sidebar clips={library?.clips ?? []} metaOf={metaOf} view={view} onView={showView} />
+        <Sidebar
+          clips={library?.clips ?? []}
+          metaOf={metaOf}
+          view={view}
+          onView={showView}
+          onSettings={() => setSettings(true)}
+        />
         <main>
           <header className="toolbar">
             <h1>{viewTitle(view)}</h1>
@@ -319,6 +327,13 @@ export function App() {
           names={found(deleting).map((c) => titleOf(c, metaOf(c.id)))}
           onConfirm={() => remove(deleting)}
           onClose={() => setDeleting(undefined)}
+        />
+      )}
+      {settings && library && (
+        <SettingsDialog
+          folders={library.folders}
+          missing={library.missing}
+          onClose={() => setSettings(false)}
         />
       )}
       <div className="toast" role="status">

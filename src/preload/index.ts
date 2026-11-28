@@ -20,7 +20,9 @@ const api: Api = {
   showInFolder: (id) => ipcRenderer.invoke('clip:show', id),
   copyPaths: (ids) => ipcRenderer.invoke('clips:copy-paths', ids),
   copyFiles: (ids) => ipcRenderer.invoke('clips:copy-files', ids),
-  startDrag: (ids) => ipcRenderer.send('clips:drag', ids)
+  startDrag: (ids) => ipcRenderer.send('clips:drag', ids),
+  getAutostart: () => ipcRenderer.invoke('autostart:get'),
+  setAutostart: (enabled) => ipcRenderer.invoke('autostart:set', enabled)
 }
 
 contextBridge.exposeInMainWorld('api', api)

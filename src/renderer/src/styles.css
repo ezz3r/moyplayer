@@ -738,3 +738,37 @@ dialog input:not([type='range']) {
 .toast:empty {
   display: none;
 }
+
+dialog h3 {
+  margin: 4px 0;
+  font-size: 15px;
+}
+
+.folders {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folders li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.folders em {
+  color: var(--danger);
+}
+
+dialog label.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 0;
+}
+
+.check input {
+  accent-color: var(--accent);
+}
