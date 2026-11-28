@@ -338,8 +338,8 @@ export function App() {
                 </button>
                 <GamePicker
                   games={games}
-                  value={game}
-                  onChange={(next) => filter({ game: next })}
+                  value={game ? [game] : []}
+                  onChange={([next = '']) => filter({ game: next })}
                 />
                 <input
                   ref={searchField}

@@ -1269,6 +1269,25 @@ kbd {
   outline: none;
 }
 
+.picker-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--track);
+  border-radius: 4px;
+}
+
+.picker-option[aria-pressed] .picker-label {
+  flex: 1;
+}
+
+.picker-option[aria-pressed='true'] .picker-check {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .picker-option[aria-current] {
   color: var(--accent);
   font-weight: 600;
@@ -1563,23 +1582,27 @@ button.stat:hover {
   background: var(--accent);
 }
 
-/* Random page: big tiles to choose what gets played */
+/* Random page: one centred column to choose what gets played */
 
 .mix {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  justify-content: center;
+  gap: 16px;
+  width: min(640px, 100%);
+  min-height: 100%;
+  margin: 0 auto;
   padding: 8px 20px var(--dock);
 }
 
 .mix h2 {
-  margin-bottom: 12px;
-  font-size: 15px;
+  font-size: 17px;
+  text-align: center;
 }
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -1587,26 +1610,18 @@ button.stat:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 130px;
-  padding: 16px;
+  gap: 4px;
+  padding: 14px 8px;
   border: 2px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
-  font-size: 15px;
 }
 
 .tile:hover {
   background: var(--raised);
 }
 
-.tile span {
-  font-size: 12px;
-}
-
-.tile[aria-pressed='true'],
-.game-tile[aria-pressed='true'] {
+.tile[aria-pressed='true'] {
   border-color: var(--accent);
 }
 
@@ -1614,82 +1629,50 @@ button.stat:hover {
   color: var(--accent);
 }
 
-.game-tile {
-  position: relative;
-  min-height: 130px;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border: 2px solid var(--line);
+.mix-options {
+  padding: 4px 16px;
+  border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
-  text-align: left;
 }
 
-.game-tile:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.game-tile img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.game-check {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--bg);
-}
-
-.game-tile-text {
-  position: absolute;
-  inset: auto 0 0;
-  display: flex;
-  flex-direction: column;
-  padding: 28px 12px 10px;
-  background: linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0.85) 45%);
-}
-
-.game-tile-text strong {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.game-tile-text span {
-  font-size: 11px;
-}
-
-/* Stays in reach above the dock, however many games there are. */
-.mix-start {
-  position: sticky;
-  bottom: var(--dock);
-  z-index: 1;
+.mix-row {
   display: flex;
   align-items: center;
-  align-self: center;
+  justify-content: space-between;
   gap: 16px;
-  padding: 8px;
-  border-radius: 999px;
+  min-height: 46px;
 }
 
-.mix-start span {
-  padding-left: 12px;
+.mix-row + .mix-row {
+  border-top: 1px solid var(--line);
 }
 
-.mix-start .button {
+label.mix-row {
+  cursor: pointer;
+}
+
+.mix-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mix-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.mix-start {
+  align-self: center;
   min-height: 48px;
   padding: 0 32px;
   font-size: 15px;
+}
+
+.mix [role='status'] {
+  min-height: 18px;
+  margin-top: -8px;
+  text-align: center;
 }
