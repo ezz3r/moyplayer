@@ -154,7 +154,7 @@ export function Playback(props: PlaybackProps) {
 
   return (
     <>
-      <div className="stage">
+      <div className="stage" data-playing={playing || undefined}>
         <video
           ref={video}
           src={src}
@@ -230,7 +230,11 @@ export function Playback(props: PlaybackProps) {
           <select
             aria-label="Geschwindigkeit"
             value={speed}
-            onChange={(event) => setSpeed(Number(event.target.value))}
+            onChange={(event) => {
+              setSpeed(Number(event.target.value))
+              // Chosen with the mouse: give the keyboard shortcuts back to the player.
+              if (!event.target.matches(':focus-visible')) event.target.blur()
+            }}
           >
             {SPEEDS.map((value) => (
               <option key={value} value={value}>

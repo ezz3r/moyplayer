@@ -7,9 +7,11 @@ import { Card, type CardActions } from './Card'
 
 const MIN_CARD = 264
 const GAP = 20
-const PADDING = 28
-const CARD_TEXT = 54
-const HEADER = 48
+const PADDING = 20
+const CARD_TEXT = 48
+const HEADER = 46
+/** Height of the toolbar the content scrolls under, as --titlebar in the styles. */
+const TOOLBAR = 52
 
 interface Props {
   clips: Clip[]
@@ -20,10 +22,12 @@ interface Props {
   metaOf: (id: string) => ClipMeta
   selected: Set<string>
   actions: CardActions
+  /** The grid starts at the top of the window and scrolls under the toolbar. */
+  underToolbar: boolean
 }
 
 export function Grid(props: Props) {
-  const { clips, media, byDay, viewKey, metaOf, selected, actions } = props
+  const { clips, media, byDay, viewKey, metaOf, selected, actions, underToolbar } = props
   const scroller = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
 
@@ -45,12 +49,14 @@ export function Grid(props: Props) {
     count: width > 0 ? rows.length : 0,
     getScrollElement: () => scroller.current,
     estimateSize: (index) => (rows[index].type === 'header' ? HEADER : rowHeight),
-    overscan: 3
+    overscan: 3,
+    paddingStart: underToolbar ? TOOLBAR : 0,
+    paddingEnd: 12
   })
 
   useLayoutEffect(() => {
     virtualizer.measure()
-  }, [virtualizer, rows, rowHeight])
+  }, [virtualizer, rows, rowHeight, underToolbar])
   // Braces matter: scrollTo returns a promise, which React would take for a cleanup function.
   useEffect(() => {
     scroller.current?.scrollTo(0, 0)

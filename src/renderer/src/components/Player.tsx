@@ -19,13 +19,14 @@ export function Player({ title, position, actions, ...playback }: Props) {
 
   useEffect(() => {
     root.current!.focus()
+    timer.current = window.setTimeout(() => setIdle(true), 2500)
     return () => {
       clearTimeout(timer.current)
       if (document.fullscreenElement) document.exitFullscreen()
     }
   }, [])
 
-  // Controls and pointer hide in fullscreen while the mouse rests.
+  // Controls and pointer hide while the video plays and mouse and keyboard rest.
   const wake = (): void => {
     setIdle(false)
     clearTimeout(timer.current)
@@ -46,6 +47,7 @@ export function Player({ title, position, actions, ...playback }: Props) {
       role="dialog"
       aria-label={title}
       onPointerMove={wake}
+      onKeyDown={wake}
       // Clicking a button must not focus it, or Space would repeat it instead of pausing.
       onMouseDown={(event) => (event.target as Element).closest('button') && event.preventDefault()}
     >

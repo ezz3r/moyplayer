@@ -292,6 +292,7 @@ export function App() {
               metaOf={metaOf}
               selected={selected}
               actions={actions}
+              underToolbar={!library.missing.length}
             />
           ) : library.clips.length ? (
             <div className="empty">

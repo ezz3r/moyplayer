@@ -32,3 +32,15 @@ test.each(['text', 'muted', 'danger', 'accent'])('--%s is readable on every surf
 test('the empty slider track is visible', () => {
   expect(ratio('track', 'bg')).toBeGreaterThanOrEqual(3)
 })
+
+test('text on glass stays readable over white content', () => {
+  const glass = /--glass: rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/.exec(css)!
+  const [alpha, ...channels] = [glass[4], glass[1], glass[2], glass[3]].map(Number)
+  tokens.worst = channels
+    .map((c) => Math.round(c * alpha + 255 * (1 - alpha)))
+    .map((c) => c.toString(16).padStart(2, '0'))
+    .join('')
+  for (const color of ['text', 'muted', 'danger', 'accent']) {
+    expect(ratio(color, 'worst'), `--${color}`).toBeGreaterThanOrEqual(4.5)
+  }
+})
