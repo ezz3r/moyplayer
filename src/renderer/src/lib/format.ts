@@ -15,6 +15,38 @@ const shortDate = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'num
 
 export const formatShortDate = (timestamp: number): string => shortDate.format(timestamp)
 
+const clock = new Intl.DateTimeFormat('de-DE', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit'
+})
+const longDate = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric'
+})
+const relative = new Intl.RelativeTimeFormat('de-DE')
+
+export const formatClock = (timestamp: number): string => clock.format(timestamp)
+export const formatLongDate = (timestamp: number): string => longDate.format(timestamp)
+
+/** How long ago something happened, such as "vor 12 Minuten". */
+export function formatAgo(timestamp: number, now: number): string {
+  const minutes = Math.floor((now - timestamp) / 60_000)
+  if (minutes < 1) return 'gerade eben'
+  if (minutes < 60) return relative.format(-minutes, 'minute')
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return relative.format(-hours, 'hour')
+  return relative.format(-Math.floor(hours / 24), 'day')
+}
+
+export function greeting(hour: number): string {
+  if (hour < 5 || hour >= 23) return 'Noch wach?'
+  if (hour < 11) return 'Guten Morgen'
+  return hour < 18 ? 'Guten Tag' : 'Guten Abend'
+}
+
 export function formatDuration(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds))
   const h = Math.floor(total / 3600)

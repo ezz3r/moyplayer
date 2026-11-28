@@ -1,16 +1,22 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Clip, ClipMeta, MediaRecord } from '../../../shared/types'
+import { DEFAULT_LAYOUT, type WidgetId } from '../lib/dashboard'
 import { formatShortDate, formatSize, formatTotal } from '../lib/format'
 import { type Game } from '../lib/games'
-import { oldClips, summarize } from '../lib/stats'
+import { activity, ACTIVITY_WEEKS, oldClips, summarize, weekReport } from '../lib/stats'
+import { useNow } from '../lib/useNow'
 import { usePref } from '../lib/usePref'
 import { isUnseen } from '../lib/view'
+import { Activity } from './Activity'
 import { BarChart } from './BarChart'
 import { ClipList, type ClipListActions } from './ClipList'
 import { Cover } from './Cover'
-import { Icon, type IconName } from './Icon'
-import { Insights } from './Insights'
+import { Greeting } from './Greeting'
+import { Habits } from './Habits'
+import { Icon } from './Icon'
 import { Memory } from './Memory'
+import { Section } from './Section'
+import { WeekReport } from './WeekReport'
 
 /** Most rows a list on this page has. */
 const ROWS = 6
@@ -61,27 +67,6 @@ interface StatProps {
   onClick?: () => void
 }
 
-interface SectionProps {
-  icon: IconName
-  title: string
-  action?: ReactNode
-  children: ReactNode
-}
-
-function Section({ icon, title, action, children }: SectionProps) {
-  return (
-    <section className="home-section">
-      <header className="section-head">
-        <h2>
-          <Icon name={icon} /> {title}
-        </h2>
-        {action}
-      </header>
-      {children}
-    </section>
-  )
-}
-
 interface GameRowProps {
   game: Game
   metric: Metric
@@ -107,10 +92,10 @@ function GameRow({ game, metric, max, onClick }: GameRowProps) {
   )
 }
 
-/** The dashboard: clips on the left, numbers and games on the right. */
+/** The dashboard: a grid of cards about the library. */
 export function Home({ clips, media, metaOf, actions }: Props) {
-  // One fixed "now" per visit keeps the numbers stable while looking at them.
-  const [now] = useState(Date.now)
+  // Moves on every minute, so counts and "this week" stay true while the page is open.
+  const now = useNow(60_000)
   const [allGames, setAllGames] = useState(false)
   const [metric, setMetric] = useState<Metric>('count')
   const summary = useMemo(() => summarize(clips, media, now), [clips, media, now])
@@ -119,13 +104,11 @@ export function Home({ clips, media, metaOf, actions }: Props) {
   const newest = clips.slice(0, ROWS)
   const started = resume ? clips.filter((c) => metaOf(c.id).position).slice(0, ROWS) : []
   const unseen = clips.filter((c) => isUnseen(metaOf(c.id)))
-  // What the newest list already shows is not repeated.
-  const fresh = unseen.filter((c) => !newest.includes(c)).slice(0, ROWS)
   const watched = (clip: Clip): number => {
     const duration = media[clip.id]?.duration
     return duration ? (metaOf(clip.id).position ?? 0) / duration : 0
   }
-  const favorites = clips.filter((c) => metaOf(c.id).favorite)
+  const favorites = clips.filter((c) => metaOf(c.id).favorite).length
   const games = [...summary.games].sort((a, b) => b[metric] - a[metric])
   const old = oldClips(clips, now)
   const playAll = (id: string): void =>
@@ -136,157 +119,152 @@ export function Home({ clips, media, metaOf, actions }: Props) {
   const thisWeek = summary.weeks.at(-1)!.count
   const pending = summary.clips - summary.measured
 
-  return (
-    <div className="home-body">
-      <div className="home-main">
-        <div className="home-lists">
-          <Section
-            icon="film"
-            title="Neueste Clips"
-            action={
-              <button className="button" onClick={() => actions.show({})}>
-                Alle anzeigen
-              </button>
-            }
-          >
-            <ClipList clips={newest} actions={actions} />
-          </Section>
-
-          <Section icon="play" title="Weiterschauen">
-            {started.length ? (
-              <ClipList clips={started} actions={actions} progress={watched} />
-            ) : (
-              <p className="muted">Noch nichts angefangen.</p>
-            )}
-          </Section>
-
-          <Section
-            icon="eye"
-            title={`Ungesehen (${unseen.length})`}
-            action={
-              unseen.length > 0 && (
-                <div className="button-row">
-                  <button
-                    className="button primary"
-                    title="Alle ungesehenen Clips nacheinander, der älteste zuerst"
-                    onClick={() => {
-                      const ids = unseen.map((c) => c.id).reverse()
-                      actions.play(ids[0], ids)
-                    }}
-                  >
-                    <Icon name="play" size={16} /> Durchsehen
-                  </button>
-                  <button
-                    className="button"
-                    title="Alle als gesehen markieren"
-                    onClick={() => actions.markSeen(unseen.map((c) => c.id))}
-                  >
-                    Alle gesehen
-                  </button>
-                </div>
-              )
-            }
-          >
-            {fresh.length ? (
-              <ClipList clips={fresh} actions={actions} />
-            ) : (
-              <p className="muted">
-                {unseen.length
-                  ? 'Alle ungesehenen Clips stehen bei den neuesten.'
-                  : 'Du hast alles gesehen.'}
-              </p>
-            )}
-          </Section>
-
-          <Section
-            icon="star"
-            title="Favoriten"
-            action={
-              favorites.length > 0 && (
-                <button className="button" onClick={() => actions.show({ favorites: true })}>
-                  Alle anzeigen
-                </button>
-              )
-            }
-          >
-            {favorites.length ? (
-              <ClipList clips={favorites.slice(0, ROWS)} actions={actions} />
-            ) : (
-              <p className="muted">Noch keine Favoriten. Markiere Clips mit dem Stern.</p>
-            )}
-          </Section>
-        </div>
-
-        <Insights clips={clips} media={media} now={now} onPlay={playAll} />
-      </div>
-
-      <div className="home-side">
-        <section className="stats" aria-label="Zusammenfassung">
-          <Stat
-            label="Clips"
-            value={summary.clips}
-            note={`${thisWeek} diese Woche`}
-            onClick={() => actions.show({})}
-          />
-          <Stat label="Speicher" value={formatSize(summary.bytes)} note="belegt" />
-          <Stat
-            label="Gesamtlänge"
-            value={formatTotal(summary.seconds)}
-            note={pending ? `${pending} noch nicht erfasst` : 'Material'}
-          />
-          <Stat
-            label="Favoriten"
-            value={favorites.length}
-            note="markierte Clips"
-            onClick={() => actions.show({ favorites: true })}
-          />
-        </section>
-
-        {old.length > 0 && <Memory clips={old} now={now} onPlay={playAll} />}
-
-        <section className="panel">
-          <h2>Clips pro Woche</h2>
-          <BarChart
-            caption="Clips pro Woche"
-            bars={summary.weeks.map((week, i) => ({
-              key: week.start,
-              count: week.count,
-              label: `Woche ab ${formatShortDate(week.start)}`,
-              // Every third week and the current one, so the dates never collide.
-              axis: (summary.weeks.length - 1 - i) % 3 === 0 ? formatShortDate(week.start) : ''
-            }))}
-          />
-        </section>
-
-        <section className="panel">
-          <header className="panel-head">
-            <h2>Spiele ({games.length})</h2>
-            <span className="segmented" role="group" aria-label="Spiele sortieren nach">
-              {METRICS.map(({ key, label }) => (
-                <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
-                  {label}
-                </button>
-              ))}
-            </span>
-          </header>
-          <ol className="top-games">
-            {(allGames ? games : games.slice(0, TOP_GAMES)).map((game) => (
-              <GameRow
-                key={game.name}
-                game={game}
-                metric={metric}
-                max={games[0][metric]}
-                onClick={() => actions.show({ game: game.name })}
-              />
-            ))}
-          </ol>
-          {games.length > TOP_GAMES && (
-            <button className="button" onClick={() => setAllGames(!allGames)}>
-              {allGames ? 'Weniger zeigen' : `Alle ${games.length} zeigen`}
+  // null: the card has nothing to show right now.
+  const cards: Record<WidgetId, ReactNode> = {
+    greeting: <Greeting latest={clips[0]} onPlay={playAll} />,
+    stats: (
+      <section className="stats" aria-label="Zusammenfassung">
+        <Stat
+          label="Clips"
+          value={summary.clips}
+          note={`${thisWeek} diese Woche`}
+          onClick={() => actions.show({})}
+        />
+        <Stat label="Speicher" value={formatSize(summary.bytes)} note="belegt" />
+        <Stat
+          label="Gesamtlänge"
+          value={formatTotal(summary.seconds)}
+          note={pending ? `${pending} noch nicht erfasst` : 'Material'}
+        />
+        <Stat
+          label="Favoriten"
+          value={favorites}
+          note="markierte Clips"
+          onClick={() => actions.show({ favorites: true })}
+        />
+      </section>
+    ),
+    newest: (
+      <Section
+        icon="film"
+        title="Neueste Clips"
+        action={
+          <button className="button" onClick={() => actions.show({})}>
+            Alle
+          </button>
+        }
+      >
+        <ClipList clips={newest} actions={actions} />
+      </Section>
+    ),
+    resume: (
+      <Section icon="play" title="Weiterschauen">
+        {started.length ? (
+          <ClipList clips={started} actions={actions} progress={watched} />
+        ) : (
+          <p className="muted">Noch nichts angefangen.</p>
+        )}
+      </Section>
+    ),
+    unseen: unseen.length ? (
+      <Section
+        icon="eye"
+        title={`Ungesehen (${unseen.length})`}
+        action={
+          <div className="button-row">
+            <button
+              className="button primary"
+              title="Alle ungesehenen Clips nacheinander, der älteste zuerst"
+              onClick={() => {
+                const ids = unseen.map((c) => c.id).reverse()
+                actions.play(ids[0], ids)
+              }}
+            >
+              <Icon name="play" size={16} /> Durchsehen
             </button>
-          )}
-        </section>
-      </div>
+            <button
+              className="button"
+              title="Alle als gesehen markieren"
+              onClick={() => actions.markSeen(unseen.map((c) => c.id))}
+            >
+              Alle gesehen
+            </button>
+          </div>
+        }
+      >
+        <ClipList clips={unseen.slice(0, ROWS)} actions={actions} />
+      </Section>
+    ) : null,
+    week: <WeekReport {...weekReport(clips, media, now)} />,
+    memory: old.length ? <Memory clips={old} now={now} onPlay={playAll} /> : null,
+    games: (
+      <Section
+        icon="gamepad"
+        title={`Spiele (${games.length})`}
+        action={
+          <span className="segmented" role="group" aria-label="Spiele sortieren nach">
+            {METRICS.map(({ key, label }) => (
+              <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
+                {label}
+              </button>
+            ))}
+          </span>
+        }
+      >
+        <ol className="top-games">
+          {(allGames ? games : games.slice(0, TOP_GAMES)).map((game) => (
+            <GameRow
+              key={game.name}
+              game={game}
+              metric={metric}
+              max={games[0][metric]}
+              onClick={() => actions.show({ game: game.name })}
+            />
+          ))}
+        </ol>
+        {games.length > TOP_GAMES && (
+          <button className="button more" onClick={() => setAllGames(!allGames)}>
+            {allGames ? 'Weniger zeigen' : `Alle ${games.length} zeigen`}
+          </button>
+        )}
+      </Section>
+    ),
+    activity: (
+      <Section
+        icon="calendar"
+        title="Aktivität"
+        action={<span className="muted">{ACTIVITY_WEEKS} Wochen</span>}
+      >
+        <Activity days={activity(clips, now)} />
+      </Section>
+    ),
+    habits: <Habits clips={clips} />,
+    weekly: (
+      <Section icon="chart" title="Clips pro Woche">
+        <BarChart
+          caption="Clips pro Woche"
+          bars={summary.weeks.map((week, i) => ({
+            key: week.start,
+            count: week.count,
+            label: `Woche ab ${formatShortDate(week.start)}`,
+            // Every third week and the current one, so the dates never collide.
+            axis: (summary.weeks.length - 1 - i) % 3 === 0 ? formatShortDate(week.start) : ''
+          }))}
+        />
+      </Section>
+    )
+  }
+
+  return (
+    <div className="dashboard">
+      {DEFAULT_LAYOUT.map(
+        ({ id, size }) =>
+          cards[id] && (
+            <div className="widget" key={id} data-size={size}>
+              {cards[id]}
+            </div>
+          )
+      )}
     </div>
   )
 }

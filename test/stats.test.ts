@@ -1,14 +1,12 @@
 import { expect, test } from 'vitest'
-import { formatTotal } from '../src/renderer/src/lib/format'
+import { formatAgo, formatTotal, greeting } from '../src/renderer/src/lib/format'
 import {
   activity,
-  bestDay,
   daysBetween,
   habits,
   oldClips,
-  records,
-  streaks,
   summarize,
+  weekReport,
   weekStart,
   WEEKS
 } from '../src/renderer/src/lib/stats'
@@ -66,35 +64,46 @@ test('counts days across the daylight saving change', () => {
   expect(days.filter((d) => d.count).map((d) => new Date(d.start).getDate())).toEqual([25, 28])
 })
 
-test('finds the best day and runs of days', () => {
-  const clips = [
-    ...[1, 2, 3, 4].map((day) => clip(`old${day}`, at(9, day))),
-    clip('a', at(10, 26)),
-    clip('b', at(10, 27, 8)),
-    clip('c', at(10, 27, 22))
-  ]
-  expect(bestDay(clips)).toEqual({ start: new Date(2026, 10, 27).getTime(), count: 2 })
-  // Nothing today yet, so the run up to yesterday still counts.
-  expect(streaks(clips, now)).toEqual({ longest: 4, current: 2 })
-  expect(streaks(clips, at(10, 29))).toEqual({ longest: 4, current: 0 })
-  expect(streaks([], now)).toEqual({ longest: 0, current: 0 })
-  expect(bestDay([])).toBeUndefined()
-})
-
 test('sorts clips by hour and weekday', () => {
   const { hours, weekdays } = habits([clip('mon', at(10, 23, 20)), clip('sun', at(10, 22, 20))])
   expect(hours[20]).toBe(2)
   expect(weekdays).toEqual([1, 0, 0, 0, 0, 0, 1])
 })
 
-test('finds records, old clips and the space per game', () => {
+test('finds old clips and the space per game', () => {
   const clips = [
-    { ...clip('long', at(10, 27)), size: 1 },
+    { ...clip('new', at(10, 27)), size: 1 },
     { ...clip('big', at(8, 1)), size: 99 }
   ]
-  const media = { long: { duration: 60, width: 0, height: 0, fps: 0 } }
-  expect(records(clips, media)).toMatchObject({ longest: { id: 'long' }, largest: { id: 'big' } })
-  expect(records(clips, {}).longest).toBeUndefined()
   expect(oldClips(clips, now).map((c) => c.id)).toEqual(['big'])
   expect(listGames(clips)[0]).toMatchObject({ count: 2, bytes: 100 })
+})
+
+test('compares this week with the whole week before', () => {
+  const clips = [
+    clip('monday', at(10, 23, 0)),
+    clip('today', at(10, 28)),
+    { ...clip('lastSunday', at(10, 22, 23)), folder: 'Other' },
+    clip('twoWeeksAgo', at(10, 15))
+  ]
+  const media = { today: { duration: 30, width: 0, height: 0, fps: 0 } }
+  const report = weekReport(clips, media, now)
+  expect(report.current).toEqual({ count: 2, seconds: 30, bytes: 20, game: 'Game' })
+  expect(report.previous).toEqual({ count: 1, seconds: 0, bytes: 10, game: 'Other' })
+  expect(weekReport([], {}, now).current.game).toBeUndefined()
+})
+
+test('says how long ago and greets by time of day', () => {
+  expect(formatAgo(now - 20_000, now)).toBe('gerade eben')
+  expect(formatAgo(now + 5000, now)).toBe('gerade eben')
+  expect(formatAgo(now - 12 * 60_000, now)).toBe('vor 12 Minuten')
+  expect(formatAgo(now - 3_600_000, now)).toBe('vor 1 Stunde')
+  expect(formatAgo(now - 3 * 86_400_000, now)).toBe('vor 3 Tagen')
+  expect([4, 5, 11, 18, 23].map(greeting)).toEqual([
+    'Noch wach?',
+    'Guten Morgen',
+    'Guten Tag',
+    'Guten Abend',
+    'Noch wach?'
+  ])
 })

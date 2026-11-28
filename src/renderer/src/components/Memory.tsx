@@ -5,6 +5,7 @@ import { gameName } from '../lib/games'
 import { daysBetween } from '../lib/stats'
 import { Cover } from './Cover'
 import { Icon } from './Icon'
+import { Section } from './Section'
 
 interface Props {
   /** The clips to choose from, at least one. */
@@ -25,15 +26,14 @@ export function Memory({ clips, now, onPlay }: Props) {
   }
 
   return (
-    <section className="panel">
-      <h2>Rückblick</h2>
+    <Section icon="shuffle" title="Rückblick">
       <button className="memory" aria-label="Rückblick abspielen" onClick={() => onPlay(clip.id)}>
         <Cover clip={clip} />
         <span className="memory-play">
           <Icon name="play" size={22} />
         </span>
       </button>
-      <p>
+      <p className="memory-text">
         <strong>{gameName(clip.folder)}</strong>
         <span className="muted">
           {' '}
@@ -45,6 +45,6 @@ export function Memory({ clips, now, onPlay }: Props) {
           <Icon name="shuffle" size={16} /> Anderer Clip
         </button>
       )}
-    </section>
+    </Section>
   )
 }
