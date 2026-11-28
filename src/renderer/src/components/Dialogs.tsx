@@ -7,6 +7,8 @@ export function Modal({ onClose, children }: { onClose: () => void; children: Re
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (!dialog.current!.open) dialog.current!.showModal()
+    // React's autoFocus runs while the dialog is still closed, so a default is set here.
+    dialog.current!.querySelector<HTMLElement>('[data-default]')?.focus()
   }, [])
   return (
     <dialog ref={dialog} onClose={onClose}>

@@ -136,7 +136,13 @@ export function App() {
         label: 'Abspielen',
         run: () => setPlaying({ id: single, playlist: clips.map((c) => c.id) })
       },
-      { icon: 'star', label: 'Favorit umschalten', run: () => toggleFavorite(ids) },
+      {
+        icon: 'star',
+        label: ids.every((id) => metaOf(id).favorite)
+          ? 'Aus Favoriten entfernen'
+          : 'Zu Favoriten hinzufügen',
+        run: () => toggleFavorite(ids)
+      },
       !!single && { icon: 'edit', label: 'Titel und Tags', run: () => setEditing(single) },
       { icon: 'copy', label: 'Datei kopieren', run: () => copyFiles(ids) },
       { icon: 'link', label: 'Pfad kopieren', run: () => copyPaths(ids) },

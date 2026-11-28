@@ -30,6 +30,7 @@ diesen Clip verloren.
 | S / F2 / Entf             | Favorit / Titel und Tags / Löschen      |
 | Esc                       | Zurück                                  |
 | Strg + F, Strg + A        | Suchen, alle auswählen (Übersicht)      |
+| Strg + B, Strg + Komma    | Seitenleiste, Einstellungen (Übersicht) |
 
 ## Windows-Installer bauen
 

@@ -79,7 +79,7 @@ export function Player({ title, position, actions, ...playback }: Props) {
               key={action.label}
               className="control"
               aria-label={action.label}
-              aria-pressed={action.icon === 'star' ? !!meta.favorite : undefined}
+              data-on={(action.icon === 'star' && meta.favorite) || undefined}
               title={action.label}
               onClick={action.run}
             >

@@ -310,9 +310,9 @@ main {
   position: absolute;
   inset: 0 12px -14px 0;
   z-index: -1;
-  background: linear-gradient(rgb(30 30 30 / 0.92) 55%, rgb(30 30 30 / 0));
+  background: linear-gradient(rgb(30 30 30 / 0.94) 70%, rgb(30 30 30 / 0));
   backdrop-filter: blur(12px);
-  mask-image: linear-gradient(black 70%, transparent);
+  mask-image: linear-gradient(black 75%, transparent);
   pointer-events: none;
 }
 
@@ -321,6 +321,8 @@ main {
 }
 
 .toolbar h1 {
+  flex: none;
+  max-width: 220px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -332,7 +334,14 @@ main {
 
 .toolbar input {
   width: min(240px, 22vw);
-  min-width: 120px;
+  min-width: 80px;
+  flex-shrink: 1;
+}
+
+@media (max-width: 999px) {
+  .toolbar .muted {
+    display: none;
+  }
 }
 
 .toolbar .control[aria-pressed='true'] {
@@ -533,7 +542,7 @@ main {
 }
 
 /* A set favorite is a filled star, so it does not rely on color alone. */
-[aria-pressed='true'] > svg path[d^='M12 3l'] {
+:is([aria-pressed='true'], [data-on]) > svg path[d^='M12 3l'] {
   fill: var(--accent);
   stroke: var(--accent);
 }
@@ -622,8 +631,8 @@ main {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px calc(var(--window-buttons) + 12px) 20px 12px;
-  background: linear-gradient(rgb(0 0 0 / 0.8) 55%, rgb(0 0 0 / 0));
+  padding: 8px calc(var(--window-buttons) + 12px) 28px 12px;
+  background: linear-gradient(rgb(0 0 0 / 0.85) 65%, rgb(0 0 0 / 0));
 }
 
 .player:fullscreen .player-bar {
@@ -645,6 +654,7 @@ main {
 .player-title p {
   display: flex;
   column-gap: 14px;
+  color: var(--text);
   overflow: hidden;
   white-space: nowrap;
   font-size: 11px;
@@ -910,6 +920,17 @@ dialog label.check {
   .button,
   .thumb {
     border: 1px solid var(--line);
+  }
+
+  .toolbar::before {
+    bottom: 0;
+    background: var(--bg);
+    backdrop-filter: none;
+    mask-image: none;
+  }
+
+  .player-bar {
+    background: #000;
   }
 }
 

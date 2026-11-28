@@ -58,7 +58,7 @@ export function SettingsDialog({ folders, missing, onClose }: Props) {
         </label>
       )}
       <div className="dialog-actions">
-        <button className="button primary" onClick={onClose}>
+        <button className="button primary" onClick={onClose} data-default>
           Fertig
         </button>
       </div>
