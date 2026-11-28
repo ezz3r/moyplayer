@@ -10,8 +10,8 @@ interface Props {
   onShuffle: (() => void) | undefined
 }
 
-/** Short icon rail with the pages of the app, centred beside the content. */
-export function Sidebar({ page, onPage, onSettings, onShuffle }: Props) {
+/** Floating bar at the bottom with the pages of the app. */
+export function Dock({ page, onPage, onSettings, onShuffle }: Props) {
   const item = (
     icon: IconName,
     label: string,
@@ -20,7 +20,7 @@ export function Sidebar({ page, onPage, onSettings, onShuffle }: Props) {
     active = false
   ) => (
     <button
-      className="rail-item"
+      className="dock-item"
       aria-current={active ? 'page' : undefined}
       title={`${label} (${hint})`}
       disabled={!run}
@@ -32,7 +32,7 @@ export function Sidebar({ page, onPage, onSettings, onShuffle }: Props) {
   )
 
   return (
-    <aside className="sidebar">
+    <aside className="dock">
       <nav>
         {item('home', 'Home', 'Strg+1', () => onPage('home'), page === 'home')}
         {item('film', 'Clips', 'Strg+2', () => onPage('clips'), page === 'clips')}

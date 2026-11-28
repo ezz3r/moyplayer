@@ -18,7 +18,7 @@ import { Home, type HomeActions } from './components/Home'
 import { Icon } from './components/Icon'
 import { Player } from './components/Player'
 import { SettingsDialog } from './components/Settings'
-import { Sidebar, type Page } from './components/Sidebar'
+import { Dock, type Page } from './components/Dock'
 import { listGames } from './lib/games'
 import { shuffle } from './lib/playback'
 import { useLibrary } from './lib/useLibrary'
@@ -292,7 +292,7 @@ export function App() {
   return (
     <>
       <div className="app" inert={!!current}>
-        <Sidebar
+        <Dock
           page={page}
           onPage={showPage}
           onSettings={() => setSettings(true)}

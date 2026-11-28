@@ -19,6 +19,8 @@
   --glass: rgb(30 30 32 / 0.88);
   /* Window buttons sit on the right of the top strip; bars leave them room. */
   --titlebar: 52px;
+  /* Space the dock takes at the bottom of a page. */
+  --dock: 96px;
   --window-buttons: calc(100vw - env(titlebar-area-width, 100vw));
   color-scheme: dark;
   font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
@@ -77,7 +79,7 @@ h1 {
 /* Material of the functional layer */
 
 .glass,
-.sidebar,
+.dock,
 .menu,
 .picker,
 dialog,
@@ -195,30 +197,21 @@ progress {
 
 .app {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   height: 100vh;
 }
 
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  align-self: center;
-  max-height: 100%;
-  margin-left: 8px;
-  padding: 6px;
-  overflow-y: auto;
-  border-radius: 18px;
-}
-
-/* The corner above the sidebar moves the window, like the toolbar beside it. */
-.app::before {
-  content: '';
+.dock {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 96px;
-  height: var(--titlebar);
-  -webkit-app-region: drag;
+  bottom: 12px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  transform: translateX(-50%);
+  border-radius: 20px;
 }
 
 .toolbar {
@@ -241,49 +234,54 @@ nav {
   gap: 4px;
 }
 
-.rail-item {
+.dock nav {
+  flex-direction: row;
+}
+
+.dock-item {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  width: 100%;
-  min-height: 56px;
-  border-radius: 10px;
+  min-width: 84px;
+  min-height: 52px;
+  padding: 0 8px;
+  border-radius: 14px;
   color: var(--muted);
   font-size: 11px;
 }
 
 /* A separator sets the settings apart from the pages. */
-.sidebar > .rail-item {
+.dock > .dock-item {
   position: relative;
-  margin-top: 9px;
+  margin-left: 9px;
 }
 
-.sidebar > .rail-item::before {
+.dock > .dock-item::before {
   content: '';
   position: absolute;
-  inset: -5px 8px auto;
-  border-top: 1px solid var(--line);
+  inset: 8px auto 8px -7px;
+  border-left: 1px solid var(--line);
 }
 
-.rail-item:disabled {
+.dock-item:disabled {
   opacity: 0.35;
   cursor: default;
 }
 
-.rail-item:hover:enabled {
+.dock-item:hover:enabled {
   background: var(--tint);
   color: var(--text);
 }
 
-.rail-item[aria-current='page'] {
+.dock-item[aria-current='page'] {
   background: var(--tint-hover);
   color: var(--text);
   font-weight: 600;
 }
 
-.rail-item[aria-current='page'] svg {
+.dock-item[aria-current='page'] svg {
   color: var(--accent);
 }
 
@@ -303,7 +301,7 @@ main {
   align-items: center;
   gap: 10px;
   height: var(--titlebar);
-  padding: 0 calc(var(--window-buttons) + 12px) 0 12px;
+  padding: 0 calc(var(--window-buttons) + 12px) 0 20px;
 }
 
 /* Scroll edge effect: content fades and blurs below the bar instead of a solid background. */
@@ -562,7 +560,7 @@ main {
   justify-content: center;
   gap: 12px;
   flex: 1;
-  padding: 28px;
+  padding: 28px 28px var(--dock);
   text-align: center;
 }
 
@@ -1147,30 +1145,26 @@ kbd {
   display: none;
 }
 
-/* Windows 11: the system's own material shows behind the sidebar. */
+/* Windows 11: a little of the system's own material shows through. */
 
 .mica body {
   background: transparent;
 }
 
 .mica main {
-  background: var(--bg);
-}
-
-.mica .sidebar {
-  background: rgb(30 30 32 / 0.45);
+  background: rgb(30 30 30 / 0.9);
 }
 
 /* Accessibility settings of the system */
 
 @media (prefers-reduced-transparency: reduce) {
-  .sidebar,
+  .dock,
   .menu,
   .picker,
   dialog,
   .toast,
   .controls,
-  .mica .sidebar {
+  .mica main {
     background: var(--surface);
     backdrop-filter: none;
   }
@@ -1304,7 +1298,7 @@ kbd {
   gap: 24px;
   max-width: 1480px;
   margin: 0 auto;
-  padding: 8px 20px 28px;
+  padding: 8px 20px var(--dock);
 }
 
 .home-main,

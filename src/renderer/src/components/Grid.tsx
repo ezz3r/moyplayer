@@ -14,6 +14,8 @@ const CARD_TEXT = 48
 const HEADER = 46
 /** Height of the toolbar the content scrolls under, as --titlebar in the styles. */
 const TOOLBAR = 52
+/** Space the dock takes at the bottom, as --dock in the styles. */
+const DOCK = 96
 
 interface Props {
   clips: Clip[]
@@ -55,7 +57,7 @@ export function Grid(props: Props) {
     estimateSize: (index) => (rows[index].type === 'header' ? HEADER : rowHeight),
     overscan: 3,
     paddingStart: underToolbar ? TOOLBAR : 0,
-    paddingEnd: 12
+    paddingEnd: DOCK
   })
 
   useLayoutEffect(() => {
